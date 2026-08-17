@@ -1,121 +1,160 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app">
+      <aside className="sidebar">
+        <div className="logo">
+          <div className="logo-mark">O</div>
+          <span>ORVIA</span>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
 
-      <div className="ticks"></div>
+        <nav className="navigation">
+          <a href="#" className="nav-item active">
+            Overview
+          </a>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          <a href="#" className="nav-item">
+            Pathways
+          </a>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+          <a href="#" className="nav-item">
+            Monitor
+          </a>
+
+          <a href="#" className="nav-item">
+            Scenarios
+          </a>
+        </nav>
+
+        <div className="sidebar-footer">
+          <span className="status-dot"></span>
+          System Active
+        </div>
+      </aside>
+
+      <main className="main-content">
+        <header className="topbar">
+          <div>
+            <p className="eyebrow">TRANSPLANT OPERATIONS</p>
+            <h1>Overview</h1>
+          </div>
+
+          <div className="live-status">
+            <span className="status-dot"></span>
+            LIVE
+          </div>
+        </header>
+
+        <section className="organ-card">
+          <div className="organ-icon">♡</div>
+
+          <div className="organ-info">
+            <p className="card-label">ORGAN STATUS</p>
+            <h2>Kidney <span>#K174</span></h2>
+            <p>Available for simulated allocation</p>
+          </div>
+
+          <div className="time-block">
+            <p className="card-label">TIME REMAINING</p>
+            <strong>06:32:14</strong>
+            <span>Simulated window</span>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="section-heading">
+            <div>
+              <p className="card-label">CURRENT PLAN</p>
+              <h2>Transplant Pathway</h2>
+            </div>
+
+            <span className="feasible-badge">
+              <span className="status-dot"></span>
+              FEASIBLE
+            </span>
+          </div>
+
+          <div className="pathway">
+            <div className="pathway-node">
+              <div className="node-icon">♡</div>
+              <strong>Organ</strong>
+              <span>Kidney #K174</span>
+            </div>
+
+            <div className="pathway-line"></div>
+
+            <div className="pathway-node">
+              <div className="node-icon">→</div>
+              <strong>Transport</strong>
+              <span>Route A</span>
+            </div>
+
+            <div className="pathway-line"></div>
+
+            <div className="pathway-node">
+              <div className="node-icon">+</div>
+              <strong>Hospital</strong>
+              <span>Hospital A</span>
+            </div>
+
+            <div className="pathway-line"></div>
+
+            <div className="pathway-node">
+              <div className="node-icon">♙</div>
+              <strong>Recipient</strong>
+              <span>Patient A</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="bottom-grid">
+          <div className="panel">
+            <div className="section-heading">
+              <div>
+                <p className="card-label">MONITORING</p>
+                <h2>System Status</h2>
+              </div>
+            </div>
+
+            <div className="status-list">
+              <div className="status-row">
+                <span>Transport</span>
+                <strong className="healthy">Operational</strong>
+              </div>
+
+              <div className="status-row">
+                <span>Hospital capacity</span>
+                <strong className="healthy">Available</strong>
+              </div>
+
+              <div className="status-row">
+                <span>Operating room</span>
+                <strong className="healthy">Available</strong>
+              </div>
+
+              <div className="status-row">
+                <span>Time margin</span>
+                <strong className="healthy">Healthy</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="action-panel">
+            <p className="card-label">SIMULATION</p>
+            <h2>Test the pathway</h2>
+            <p>
+              Simulate a disruption and see how ORVIA responds.
+            </p>
+
+            <button className="break-button">
+              Break the Plan
+              <span>→</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
   )
 }
 
