@@ -1,12 +1,61 @@
+
 import { useState } from 'react'
 import './App.css'
 
 function App() {
-  const [scenarioBroken, setScenarioBroken] = useState(false)
+  const [scenario, setScenario] = useState(null)
+  const [result, setResult] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const toggleScenario = () => {
-    setScenarioBroken(!scenarioBroken)
+  const runScenario = async (selectedScenario) => {
+    setScenario(selectedScenario)
+    setLoading(true)
+    setError('')
+
+    try {
+      const response = await fetch('http://127.0.0.1:8000/simulate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          scenario: selectedScenario,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`)
+      }
+
+      const data = await response.json()
+
+      setResult(data)
+    } catch (err) {
+      console.error(err)
+      setError(
+        'Unable to connect to the ORVIA optimization engine. Make sure the backend is running.'
+      )
+    } finally {
+      setLoading(false)
+    }
   }
+
+  const restorePlan = () => {
+    setScenario(null)
+    setResult(null)
+    setError('')
+  }
+
+  const scenarioLabels = {
+    transport: '🚑 Transport',
+    hospital: '🏥 Hospital',
+    operating_room: '⚕️ Operating Room',
+    delay: '⏱ Delay',
+  }
+
+  const isBroken = Boolean(result)
 
   return (
     <div className="app">
@@ -21,23 +70,21 @@ function App() {
         </div>
 
         <nav className="navigation">
-
-          <a href="#" className="nav-item active">
+          <a href="#overview" className="nav-item active">
             Overview
           </a>
 
-          <a href="#" className="nav-item">
+          <a href="#pathway" className="nav-item">
             Pathways
           </a>
 
-          <a href="#" className="nav-item">
+          <a href="#monitor" className="nav-item">
             Monitor
           </a>
 
-          <a href="#" className="nav-item">
+          <a href="#scenarios" className="nav-item">
             Scenarios
           </a>
-
         </nav>
 
         <div className="sidebar-footer">
@@ -48,16 +95,15 @@ function App() {
       </aside>
 
 
-      {/* MAIN CONTENT */}
+      {/* MAIN */}
 
       <main className="main-content">
 
         {/* HEADER */}
 
-        <header className="topbar">
+        <header className="topbar" id="overview">
 
           <div>
-
             <p className="eyebrow">
               TRANSPLANT OPERATIONS
             </p>
@@ -65,15 +111,11 @@ function App() {
             <h1>
               Overview
             </h1>
-
           </div>
 
           <div className="live-status">
-
             <span className="status-dot"></span>
-
             LIVE
-
           </div>
 
         </header>
@@ -94,7 +136,8 @@ function App() {
             </p>
 
             <h2>
-              Kidney <span>#K174</span>
+              {result?.organ?.type || 'Kidney'}{' '}
+              <span>#{result?.organ?.id || 'K174'}</span>
             </h2>
 
             <p>
@@ -122,9 +165,9 @@ function App() {
         </section>
 
 
-        {/* PATHWAY */}
+        {/* CURRENT PATHWAY */}
 
-        <section className="section">
+        <section className="section" id="pathway">
 
           <div className="section-heading">
 
@@ -142,14 +185,14 @@ function App() {
 
             <span
               className={`feasible-badge ${
-                scenarioBroken ? 'risk' : ''
+                isBroken ? 'risk' : ''
               }`}
             >
 
               <span className="status-dot"></span>
 
-              {scenarioBroken
-                ? 'PATHWAY AT RISK'
+              {isBroken
+                ? 'PATHWAY REASSESSED'
                 : 'FEASIBLE'}
 
             </span>
@@ -158,6 +201,8 @@ function App() {
 
 
           <div className="pathway">
+
+            {/* ORGAN */}
 
             <div className="pathway-node">
 
@@ -170,7 +215,8 @@ function App() {
               </strong>
 
               <span>
-                Kidney #K174
+                {result?.organ?.type || 'Kidney'} #
+                {result?.organ?.id || 'K174'}
               </span>
 
             </div>
@@ -179,14 +225,16 @@ function App() {
             <div className="pathway-line"></div>
 
 
+            {/* TRANSPORT */}
+
             <div
               className={`pathway-node ${
-                scenarioBroken ? 'node-risk' : ''
+                scenario === 'transport' ? 'node-risk' : ''
               }`}
             >
 
               <div className="node-icon">
-                {scenarioBroken ? '⚠' : '→'}
+                {scenario === 'transport' ? '⚠' : '→'}
               </div>
 
               <strong>
@@ -194,9 +242,8 @@ function App() {
               </strong>
 
               <span>
-                {scenarioBroken
-                  ? 'Disrupted'
-                  : 'Route A'}
+                {result?.recommended_route ||
+                  'Route A'}
               </span>
 
             </div>
@@ -204,6 +251,8 @@ function App() {
 
             <div className="pathway-line"></div>
 
+
+            {/* HOSPITAL */}
 
             <div className="pathway-node">
 
@@ -216,7 +265,7 @@ function App() {
               </strong>
 
               <span>
-                Hospital A
+                {result?.destination || 'Hospital A'}
               </span>
 
             </div>
@@ -224,6 +273,8 @@ function App() {
 
             <div className="pathway-line"></div>
 
+
+            {/* RECIPIENT */}
 
             <div className="pathway-node">
 
@@ -236,7 +287,7 @@ function App() {
               </strong>
 
               <span>
-                Patient A
+                {result?.recipient?.id || 'PATIENT-A'}
               </span>
 
             </div>
@@ -246,9 +297,9 @@ function App() {
         </section>
 
 
-        {/* DISRUPTION ANALYSIS */}
+        {/* BACKEND RESULT */}
 
-        {scenarioBroken && (
+        {result && (
 
           <section className="analysis-card">
 
@@ -267,7 +318,7 @@ function App() {
               </div>
 
               <span className="risk-label">
-                HIGH PRIORITY
+                {result.scenario?.toUpperCase()}
               </span>
 
             </div>
@@ -284,13 +335,12 @@ function App() {
                 <div>
 
                   <strong>
-                    Transport disruption
+                    {result.bottleneck?.join(', ') ||
+                      'System bottleneck'}
                   </strong>
 
                   <p>
-                    Current transport route is unavailable.
-                    The original pathway can no longer be
-                    completed within the simulated time window.
+                    {result.message}
                   </p>
 
                 </div>
@@ -311,9 +361,9 @@ function App() {
                   </strong>
 
                   <p>
-                    ORVIA has identified another transport
-                    option that preserves the remaining
-                    pathway.
+                    ORVIA evaluated the remaining feasible
+                    pathways and selected the best available
+                    alternative.
                   </p>
 
                 </div>
@@ -323,14 +373,14 @@ function App() {
             </div>
 
 
-            {/* ALTERNATIVE */}
+            {/* SELECTED PATHWAY */}
 
             <div className="alternative">
 
               <div>
 
                 <p className="card-label">
-                  PROPOSED ALTERNATIVE
+                  SELECTED PATHWAY
                 </p>
 
                 <div className="alternative-path">
@@ -342,19 +392,19 @@ function App() {
                   <span>→</span>
 
                   <span className="highlight">
-                    🚑 Route B
+                    🚑 {result.recommended_route}
                   </span>
 
                   <span>→</span>
 
                   <span>
-                    + Hospital A
+                    + {result.destination}
                   </span>
 
                   <span>→</span>
 
                   <span>
-                    ♙ Patient A
+                    ♙ {result.recipient?.id}
                   </span>
 
                 </div>
@@ -372,17 +422,139 @@ function App() {
 
             </div>
 
+
+            {/* DECISION DETAILS */}
+
+            <div className="decision-details">
+
+              <div>
+                <span>Travel time</span>
+                <strong>
+                  {result.travel_time} min
+                </strong>
+              </div>
+
+              <div>
+                <span>Risk score</span>
+                <strong>
+                  {result.risk_score}
+                </strong>
+              </div>
+
+              <div>
+                <span>Pathway score</span>
+                <strong>
+                  {result.pathway_score}
+                </strong>
+              </div>
+
+            </div>
+
+
+            {/* ALTERNATIVES */}
+
+            {result.alternatives?.length > 0 && (
+
+              <div className="alternatives-list">
+
+                <p className="card-label">
+                  PATHWAY OPTIONS
+                </p>
+
+                {result.alternatives.map((option, index) => (
+
+                  <div
+                    className="status-row"
+                    key={`${option.route}-${index}`}
+                  >
+
+                    <span>
+                      {option.route}
+                    </span>
+
+                    <strong
+                      className={
+                        option.status === 'selected'
+                          ? 'healthy'
+                          : option.status === 'unavailable'
+                            ? 'danger'
+                            : ''
+                      }
+                    >
+                      {option.status}
+                    </strong>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+            )}
+
           </section>
 
         )}
 
 
+        {/* MAP */}
+
+        <section className="map-section">
+
+          <div className="section-heading">
+
+            <div>
+
+              <p className="card-label">
+                LIVE ROUTE
+              </p>
+
+              <h2>
+                Pathway Map
+              </h2>
+
+            </div>
+
+            <span className="map-status">
+              ● {result?.recommended_route || 'Route A'}
+            </span>
+
+          </div>
+
+
+          <div className="map-container">
+
+            <div className="map-overlay">
+
+              <p className="card-label">
+                ACTIVE PATHWAY
+              </p>
+
+              <strong>
+                {result?.recommended_route || 'Route A'}
+              </strong>
+
+              <span>
+                {result?.travel_time || 36} min
+              </span>
+
+            </div>
+
+            <div className="orvia-map">
+              {/* Existing Leaflet map component goes here */}
+            </div>
+
+          </div>
+
+        </section>
+
+
         {/* BOTTOM GRID */}
 
-        <section className="bottom-grid">
+        <section className="bottom-grid" id="monitor">
 
 
-          {/* SYSTEM STATUS */}
+          {/* MONITORING */}
 
           <div className="panel">
 
@@ -413,16 +585,14 @@ function App() {
 
                 <strong
                   className={
-                    scenarioBroken
+                    scenario === 'transport'
                       ? 'danger'
                       : 'healthy'
                   }
                 >
-
-                  {scenarioBroken
+                  {scenario === 'transport'
                     ? 'Disrupted'
                     : 'Operational'}
-
                 </strong>
 
               </div>
@@ -434,8 +604,16 @@ function App() {
                   Hospital capacity
                 </span>
 
-                <strong className="healthy">
-                  Available
+                <strong
+                  className={
+                    scenario === 'hospital'
+                      ? 'danger'
+                      : 'healthy'
+                  }
+                >
+                  {scenario === 'hospital'
+                    ? 'Unavailable'
+                    : 'Available'}
                 </strong>
 
               </div>
@@ -447,8 +625,16 @@ function App() {
                   Operating room
                 </span>
 
-                <strong className="healthy">
-                  Available
+                <strong
+                  className={
+                    scenario === 'operating_room'
+                      ? 'danger'
+                      : 'healthy'
+                  }
+                >
+                  {scenario === 'operating_room'
+                    ? 'Unavailable'
+                    : 'Available'}
                 </strong>
 
               </div>
@@ -462,16 +648,14 @@ function App() {
 
                 <strong
                   className={
-                    scenarioBroken
+                    scenario === 'delay'
                       ? 'danger'
                       : 'healthy'
                   }
                 >
-
-                  {scenarioBroken
+                  {scenario === 'delay'
                     ? 'Reduced'
                     : 'Healthy'}
-
                 </strong>
 
               </div>
@@ -481,12 +665,15 @@ function App() {
           </div>
 
 
-          {/* SIMULATION PANEL */}
+          {/* SCENARIO LAB */}
 
-          <div className="action-panel">
+          <div
+            className="action-panel"
+            id="scenarios"
+          >
 
             <p className="card-label">
-              SIMULATION
+              SCENARIO LAB
             </p>
 
             <h2>
@@ -494,41 +681,75 @@ function App() {
             </h2>
 
             <p>
-              Introduce a disruption and see how ORVIA
-              analyzes the situation and proposes an
-              alternative.
+              Introduce a disruption and let ORVIA
+              reassess the pathway and identify a
+              feasible alternative.
             </p>
 
 
-            {scenarioBroken && (
+            <div className="scenario-buttons">
 
-              <div className="warning-message">
+              <button
+                onClick={() => runScenario('transport')}
+                disabled={loading}
+              >
+                🚑 Transport
+              </button>
 
-                ⚠ Transport disruption detected.
+              <button
+                onClick={() => runScenario('hospital')}
+                disabled={loading}
+              >
+                🏥 Hospital
+              </button>
 
-                <br />
+              <button
+                onClick={() => runScenario('operating_room')}
+                disabled={loading}
+              >
+                ⚕️ Operating Room
+              </button>
 
-                Pathway requires reassessment.
+              <button
+                onClick={() => runScenario('delay')}
+                disabled={loading}
+              >
+                ⏱ Delay
+              </button>
 
+            </div>
+
+
+            {loading && (
+
+              <div className="simulation-loading">
+                <span className="status-dot"></span>
+                ORVIA optimization engine analyzing...
               </div>
 
             )}
 
 
-            <button
-              className="break-button"
-              onClick={toggleScenario}
-            >
+            {error && (
 
-              {scenarioBroken
-                ? 'Restore the Plan'
-                : 'Break the Plan'}
+              <div className="warning-message">
+                ⚠ {error}
+              </div>
 
-              <span>
-                →
-              </span>
+            )}
 
-            </button>
+
+            {result && !loading && (
+
+              <button
+                className="break-button"
+                onClick={restorePlan}
+              >
+                Restore the Plan
+                <span>→</span>
+              </button>
+
+            )}
 
           </div>
 
@@ -541,3 +762,4 @@ function App() {
 }
 
 export default App
+
