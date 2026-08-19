@@ -49,7 +49,7 @@ button {
   top: 0;
   left: 0;
 
-  width: 100px;
+  width: 200px;
 
   height: 100vh;
 
@@ -136,9 +136,9 @@ button {
 }
 
 .brand-rvia {
-  margin-left: 2px;
+  margin-left: -7px;
 
-  font-size: 19px;
+  font-size: 30px;
 
   line-height: 1;
 
@@ -279,22 +279,47 @@ button {
 
   color: #004526;
 
-  font-size: 13px;
+  font-size: 24px;
 
   font-weight: 700;
 }
 
 .status-dot {
-  width: 11px;
-  height: 11px;
-
-  background: #ACE1AF;
-
-  border: 2px solid #004526;
-
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ACE1AF;
   border-radius: 50%;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
 
-  display: inline-block;
+/* Small red light inside */
+.status-dot::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: #ff4d4d;
+  border-radius: 50%;
+  animation: redBlink 1.2s infinite ease-in-out;
+}
+
+@keyframes redBlink {
+  0%,
+  45%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 7px rgba(255, 77, 77, 0.9);
+  }
+
+  50%,
+  95% {
+    opacity: 0.15;
+    box-shadow: 0 0 1px rgba(255, 77, 77, 0.1);
+  }
 }
 
 
@@ -347,14 +372,14 @@ button {
 
 .hero-title {
   display: flex;
-
   align-items: center;
+  justify-content: center;
+  width: 100%;
 
   white-space: nowrap;
-
   color: #004526;
 
-  margin-bottom: 20px;
+  margin: 0 0 20px;
 }
 
 .hero-logo-o {
@@ -374,6 +399,8 @@ button {
   font-weight: 900;
 
   line-height: 1;
+
+
 }
 
 .hero-logo-o span {
@@ -392,12 +419,18 @@ button {
 }
 
 .hero-logo-rvia {
+  margin-left: -15px;
   font-size: 52px;
 
   font-weight: 700;
 
   letter-spacing: -4px;
+
+
+  
 }
+
+
 
 .hero-section h1 {
   margin: 0 0 25px;
@@ -677,17 +710,17 @@ button {
 }
 
 .status-badge.danger {
-  background: #111111;
+  background: #f6d5d5;
 
-  color: #ACE1AF;
+  color: #ea2009;
 }
 
 .risk-label {
   padding: 10px 18px;
 
-  background: #D0F0C0;
+  background: #f6d5d5;
 
-  color: #004526;
+  color:  #ea2009;
 
   border: 2px solid #ACE1AF;
 
@@ -818,7 +851,7 @@ button {
 
   padding: 22px;
 
-  background: #D0F0C0;
+  background: #fdb8b8;
 
   border-radius: 18px;
 }
@@ -835,9 +868,9 @@ button {
 
   justify-content: center;
 
-  background: #004526;
+  background: #fcfbfb;
 
-  color: #ACE1AF;
+  color: #ea2009;
 
   border-radius: 50%;
 
@@ -845,7 +878,7 @@ button {
 }
 
 .analysis-item strong {
-  color: #004526;
+  color: #ef0d0d;
 
   font-size: 18px;
 }
@@ -877,7 +910,7 @@ button {
 
   margin-bottom: 15px;
 
-  color: #004526;
+  color:#020b02;
 
   font-size: 20px;
 }
@@ -906,9 +939,9 @@ button {
 
   padding: 25px;
 
-  background: #004526;
+  background: #fdb8b8;
 
-  color: #ffffff;
+  color: #060000;
 
   border-radius: 18px;
 }
@@ -925,9 +958,9 @@ button {
 
   justify-content: center;
 
-  background: #ACE1AF;
+  background:#fcfbfb;
 
-  color: #004526;
+  color: #f10808;
 
   border-radius: 50%;
 
@@ -937,7 +970,7 @@ button {
 }
 
 .decision-notice strong {
-  color: #ACE1AF;
+  color: #f11008;
 
   font-size: 19px;
 }
@@ -1736,4 +1769,181 @@ button {
     grid-template-columns: 1fr;
   }
 
+}
+/* ============================================================
+   MAP
+============================================================ */
+
+.map-section {
+  width: 100%;
+  margin-top: 40px;
+}
+
+.map-card {
+  width: 100%;
+  height: 520px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #ACE1AF;
+  border-radius: 18px;
+  background: #f8fff9;
+}
+
+.orvia-map-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.orvia-map {
+  width: 100%;
+  height: 100%;
+  min-height: 520px;
+}
+
+
+/* ============================================================
+   MAP OVERLAY
+============================================================ */
+
+.map-overlay {
+  position: absolute;
+  z-index: 1000;
+
+  left: 22px;
+  bottom: 22px;
+
+  display: flex;
+  align-items: center;
+  gap: 24px;
+
+  padding: 14px 20px;
+
+  background: rgba(255, 255, 255, 0.94);
+
+  border: 1px solid #ACE1AF;
+  border-radius: 12px;
+
+  color: #004526;
+
+  font-family: Monaco, monospace;
+}
+
+.map-overlay-label {
+  display: block;
+
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+
+  margin-bottom: 4px;
+}
+
+.map-overlay strong {
+  display: block;
+
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.map-overlay-destination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.map-overlay-destination span {
+  font-weight: 700;
+}
+
+
+/* ============================================================
+   GOOGLE MAPS BUTTON
+============================================================ */
+
+.google-link {
+  border: none;
+  background: transparent;
+
+  color: #2563eb;
+
+  font-family: Monaco, monospace;
+  font-size: 17px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  padding: 8px 0;
+}
+
+.google-link:hover {
+  text-decoration: underline;
+}
+
+
+/* ============================================================
+   MAP MARKERS
+============================================================ */
+
+.orvia-map-marker {
+  background: transparent;
+  border: none;
+}
+
+.map-marker {
+  width: 34px;
+  height: 34px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  font-family: Monaco, monospace;
+  font-size: 22px;
+  font-weight: 900;
+
+  box-shadow: 0 4px 12px rgba(0, 69, 38, 0.25);
+}
+
+.organ-marker {
+  background: #004526;
+  color: #ACE1AF;
+
+  border: 3px solid white;
+}
+
+.hospital-marker {
+  background: #ACE1AF;
+  color: #004526;
+
+  border: 3px solid #004526;
+}
+
+
+/* ============================================================
+   LEAFLET CONTROLS
+============================================================ */
+
+.leaflet-control-zoom {
+  border: none !important;
+}
+
+.leaflet-control-zoom a {
+  color: #004526 !important;
+
+  font-family: Monaco, monospace;
+
+  font-size: 22px !important;
+
+  background: white !important;
+}
+
+.leaflet-control-attribution {
+  font-family: Monaco, monospace;
+  font-size: 10px;
 }

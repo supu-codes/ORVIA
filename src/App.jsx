@@ -17,6 +17,23 @@ const scenarioIcons = {
   operating_room: "⚕",
   delay: "⏱",
 };
+function formatTime(totalSeconds) {
+  const hours = Math.floor(totalSeconds / 3600);
+
+  const minutes = Math.floor(
+    (totalSeconds % 3600) / 60
+  );
+
+  const seconds = totalSeconds % 60;
+
+  return [
+    hours,
+    minutes,
+    seconds,
+  ]
+    .map((value) => String(value).padStart(2, "0"))
+    .join(":");
+}
 
 function App() {
   const [activeTab, setActiveTab] = useState("overview");
@@ -27,6 +44,7 @@ function App() {
   const [error, setError] = useState("");
 
   const [activeScenarios, setActiveScenarios] = useState([]);
+  const [timeRemaining, setTimeRemaining] = useState(6 * 60 * 60 + 29 * 60 + 17)
 
   // ----------------------------------------------------------
   // INITIAL LOAD
@@ -35,6 +53,24 @@ function App() {
   useEffect(() => {
     runSimulation([]);
   }, []);
+  // ----------------------------------------------------------
+// COUNTDOWN TIMER
+// ----------------------------------------------------------
+
+useEffect(() => {
+  const timer = setInterval(() => {
+    setTimeRemaining((previousTime) => {
+      if (previousTime <= 0) {
+        clearInterval(timer);
+        return 0;
+      }
+
+      return previousTime - 1;
+    });
+  }, 1000);
+
+  return () => clearInterval(timer);
+}, []);
 
   // ----------------------------------------------------------
   // SIMULATION
@@ -528,9 +564,9 @@ function App() {
               TIME REMAINING
             </span>
 
-            <strong>
-              06:29:17
-            </strong>
+          <strong>
+          {formatTime(timeRemaining)}
+          </strong>
 
             <small>
               Simulated viability window
