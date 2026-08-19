@@ -4,56 +4,82 @@ import {
   Marker,
   Popup,
   Polyline,
-} from 'react-leaflet'
+} from "react-leaflet";
 
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 
-import markerIcon from 'leaflet/dist/images/marker-icon.png'
-import markerShadow from 'leaflet/dist/images/marker-shadow.png'
+import "./MapView.css";
 
-const defaultIcon = L.icon({
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-})
 
-function MapView({ route = 'Route A', expanded = false }) {
+// Fix Leaflet marker icons in Vite
+delete L.Icon.Default.prototype._getIconUrl;
 
-  // Demo coordinates
-  // We will replace these with backend route data later.
-  const organ = [18.5204, 73.8567]
-  const hospital = [18.5314, 73.8446]
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl:
+    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
 
-  const routeA = [
-    organ,
-    [18.5240, 73.8510],
-    [18.5275, 73.8480],
-    hospital,
-  ]
+  iconUrl:
+    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
 
-  const routeB = [
-    organ,
-    [18.5165, 73.8620],
-    [18.5215, 73.8660],
-    [18.5280, 73.8560],
-    hospital,
-  ]
+  shadowUrl:
+    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+});
 
-  const selectedRoute = route === 'Route B'
-    ? routeB
-    : routeA
+
+const ORGAN_LOCATION = [18.5204, 73.8567];
+
+const HOSPITALS = {
+  "Hospital A": [18.5314, 73.8446],
+  "Hospital B": [18.5432, 73.8567],
+};
+
+
+// Demo routes
+const ROUTES = {
+  "Route A": [
+    ORGAN_LOCATION,
+    [18.524, 73.853],
+    [18.528, 73.849],
+    HOSPITALS["Hospital A"],
+  ],
+
+  "Route B": [
+    ORGAN_LOCATION,
+    [18.527, 73.858],
+    [18.535, 73.859],
+    HOSPITALS["Hospital A"],
+  ],
+
+  "Route C": [
+    ORGAN_LOCATION,
+    [18.528, 73.862],
+    [18.537, 73.861],
+    HOSPITALS["Hospital B"],
+  ],
+};
+
+
+function MapView({
+  route = "Route A",
+  destination = "Hospital A",
+  travelTime = 0,
+}) {
+
+  const routeCoordinates =
+    ROUTES[route] || ROUTES["Route A"];
+
+  const hospitalLocation =
+    HOSPITALS[destination] ||
+    HOSPITALS["Hospital A"];
+
 
   return (
-    <div
-      className={`map-container ${
-        expanded ? 'map-expanded' : ''
-      }`}
-    >
+
+    <div className="map-wrapper">
 
       <MapContainer
-        center={organ}
+        center={ORGAN_LOCATION}
         zoom={13}
         scrollWheelZoom={true}
         className="orvia-map"
@@ -64,48 +90,57 @@ function MapView({ route = 'Route A', expanded = false }) {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        <Marker
-          position={organ}
-          icon={defaultIcon}
-        >
+
+        {/* ORGAN */}
+
+        <Marker position={ORGAN_LOCATION}>
+
           <Popup>
-            🫀 Organ<br />
             Kidney #K174
+            <br />
+            Organ origin
           </Popup>
+
         </Marker>
 
-        <Marker
-          position={hospital}
-          icon={defaultIcon}
-        >
+
+        {/* HOSPITAL */}
+
+        <Marker position={hospitalLocation}>
+
           <Popup>
-            🏥 Hospital A
+            {destination}
+            <br />
+            Receiving hospital
           </Popup>
+
         </Marker>
+
+
+        {/* ROUTE */}
 
         <Polyline
-          positions={selectedRoute}
+          positions={routeCoordinates}
           pathOptions={{
-            weight: 5,
+            color: "#004526",
+            weight: 6,
+            opacity: 0.9,
           }}
         />
 
+
+        {/* ROUTE INFO */}
+
+        <div className="map-info">
+          <strong>{route}</strong>
+          <span>{travelTime} min</span>
+        </div>
+
       </MapContainer>
 
-      <div className="map-overlay">
-
-        <span className="card-label">
-          LIVE ROUTE
-        </span>
-
-        <strong>
-          {route}
-        </strong>
-
-      </div>
-
     </div>
-  )
+  );
 }
 
-export default MapView
+
+export default MapView;

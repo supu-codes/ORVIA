@@ -1,143 +1,519 @@
+import { useEffect, useState } from "react";
+import MapView from "./MapView";
+import "./App.css";
 
-import { useState } from 'react'
-import './App.css'
+const API_URL = "http://127.0.0.1:8000";
+
+const scenarioLabels = {
+  transport: "Transport",
+  hospital: "Hospital capacity",
+  operating_room: "Operating room",
+  delay: "Time delay",
+};
+
+const scenarioIcons = {
+  transport: "🚑",
+  hospital: "🏥",
+  operating_room: "⚕",
+  delay: "⏱",
+};
 
 function App() {
-  const [scenario, setScenario] = useState(null)
-  const [result, setResult] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [activeTab, setActiveTab] = useState("overview");
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const runScenario = async (selectedScenario) => {
-    setScenario(selectedScenario)
-    setLoading(true)
-    setError('')
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const [activeScenarios, setActiveScenarios] = useState([]);
+
+  // ----------------------------------------------------------
+  // INITIAL LOAD
+  // ----------------------------------------------------------
+
+  useEffect(() => {
+    runSimulation([]);
+  }, []);
+
+  // ----------------------------------------------------------
+  // SIMULATION
+  // ----------------------------------------------------------
+
+  async function runSimulation(scenarios = activeScenarios) {
+    setLoading(true);
+    setError("");
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/simulate', {
-        method: 'POST',
+      const response = await fetch(`${API_URL}/simulate`, {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          scenario: selectedScenario,
+          scenarios,
         }),
-      })
+      });
 
       if (!response.ok) {
-        throw new Error(`Server error: ${response.status}`)
+        throw new Error("ORVIA simulation failed");
       }
 
-      const data = await response.json()
+      const data = await response.json();
 
-      setResult(data)
+      setResult(data);
     } catch (err) {
-      console.error(err)
+      console.error(err);
       setError(
-        'Unable to connect to the ORVIA optimization engine. Make sure the backend is running.'
-      )
+        "ORVIA could not connect to the optimization engine."
+      );
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
 
-  const restorePlan = () => {
-    setScenario(null)
-    setResult(null)
-    setError('')
+  // ----------------------------------------------------------
+  // SCENARIO
+  // ----------------------------------------------------------
+
+  async function handleScenario(scenario) {
+    let nextScenarios;
+
+    if (activeScenarios.includes(scenario)) {
+      nextScenarios = activeScenarios.filter(
+        (item) => item !== scenario
+      );
+    } else {
+      nextScenarios = [
+        ...activeScenarios,
+        scenario,
+      ];
+    }
+
+    setActiveScenarios(nextScenarios);
+
+    await runSimulation(nextScenarios);
+
+    setActiveTab("scenarios");
   }
 
-  const scenarioLabels = {
-    transport: '🚑 Transport',
-    hospital: '🏥 Hospital',
-    operating_room: '⚕️ Operating Room',
-    delay: '⏱ Delay',
+  // ----------------------------------------------------------
+  // RESET
+  // ----------------------------------------------------------
+
+  async function restorePlan() {
+    setActiveScenarios([]);
+
+    await runSimulation([]);
+
+    setActiveTab("overview");
+
+    setTimeout(() => {
+      document
+        .getElementById("overview")
+        ?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+    }, 100);
   }
 
-  const isBroken = Boolean(result)
+  // ----------------------------------------------------------
+  // GOOGLE MAPS
+  // ----------------------------------------------------------
+
+  function openGoogleMaps() {
+    if (!result?.destination) {
+      return;
+    }
+
+    const destinationCoordinates = {
+      "Hospital A": "18.5314,73.8446",
+      "Hospital B": "18.5432,73.8567",
+    };
+
+    const destination =
+      destinationCoordinates[result.destination];
+
+    if (!destination) {
+      return;
+    }
+
+    const origin = "18.5204,73.8567";
+
+    const url =
+      `https://www.google.com/maps/dir/?api=1` +
+      `&origin=${origin}` +
+      `&destination=${destination}` +
+      `&travelmode=driving`;
+
+    window.open(
+      url,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
+
+  // ----------------------------------------------------------
+  // NAVIGATION
+  // ----------------------------------------------------------
+
+  function navigateTo(tab) {
+    setActiveTab(tab);
+    setMenuOpen(false);
+
+    setTimeout(() => {
+      const element = document.getElementById(tab);
+
+      if (element) {
+        element.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }
+    }, 80);
+  }
+
+  // ----------------------------------------------------------
+  // HELPERS
+  // ----------------------------------------------------------
+
+  function formatScenarioName(scenario) {
+    return scenarioLabels[scenario] || scenario;
+  }
+
+  function getStatusClass(value) {
+    if (
+      value === "Disrupted" ||
+      value === "Unavailable" ||
+      value === "Reduced"
+    ) {
+      return "status-danger";
+    }
+
+    return "status-healthy";
+  }
+
+  // ----------------------------------------------------------
+  // LOADING
+  // ----------------------------------------------------------
+
+  if (!result && loading) {
+    return (
+      <div className="loading-screen">
+        <div className="loading-logo">
+          <div className="loading-o">
+            O
+            <span>+</span>
+          </div>
+
+          <span className="loading-rvia">
+            RVIA
+          </span>
+        </div>
+
+        <p>Initializing optimization engine...</p>
+      </div>
+    );
+  }
+
+  // ----------------------------------------------------------
+  // ERROR
+  // ----------------------------------------------------------
+
+  if (!result && error) {
+    return (
+      <div className="error-screen">
+        <div className="error-card">
+          <div className="error-logo">
+            O<span>+</span>
+            <small>RVIA</small>
+          </div>
+
+          <h2>ORVIA is offline</h2>
+
+          <p>{error}</p>
+
+          <button
+            onClick={() => runSimulation([])}
+          >
+            Retry connection
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!result) {
+    return null;
+  }
+
+  const bottlenecks = Array.isArray(
+    result.bottleneck
+  )
+    ? result.bottleneck
+    : [];
+
+  const explanation =
+    result.explanation || {};
+
+  const monitoring =
+    result.monitoring || {};
+
+  const alternatives =
+    result.alternatives || [];
 
   return (
     <div className="app">
 
-      {/* SIDEBAR */}
+      {/* =====================================================
+          SIDEBAR
+      ====================================================== */}
 
-      <aside className="sidebar">
+      <aside
+        className={
+          menuOpen
+            ? "sidebar sidebar-open"
+            : "sidebar"
+        }
+      >
 
-        <div className="logo">
-          <div className="logo-mark">O</div>
-          <span>ORVIA</span>
+        {/* LOGO */}
+
+        <div className="brand">
+
+          <div className="brand-mark">
+
+            <div className="brand-o">
+              O
+              <span>+</span>
+            </div>
+
+            <div className="brand-rvia">
+              RVIA
+            </div>
+
+          </div>
+
         </div>
 
-        <nav className="navigation">
-          <a href="#overview" className="nav-item active">
-            Overview
-          </a>
+        {/* THREE LINE MENU */}
 
-          <a href="#pathway" className="nav-item">
-            Pathways
-          </a>
+        <button
+          className="menu-button"
+          onClick={() =>
+            setMenuOpen(!menuOpen)
+          }
+          aria-label="Open ORVIA navigation"
+        >
+          <span />
+          <span />
+          <span />
+        </button>
 
-          <a href="#monitor" className="nav-item">
-            Monitor
-          </a>
+        {/* NAVIGATION */}
 
-          <a href="#scenarios" className="nav-item">
-            Scenarios
-          </a>
+        <nav
+          className={
+            menuOpen
+              ? "navigation navigation-visible"
+              : "navigation"
+          }
+        >
+
+          {[
+            ["overview", "Overview"],
+            ["pathways", "Pathways"],
+            ["monitor", "Monitor"],
+            ["scenarios", "Scenarios"],
+          ].map(([id, label]) => (
+
+            <button
+              key={id}
+              className={
+                activeTab === id
+                  ? "nav-item active"
+                  : "nav-item"
+              }
+              onClick={() =>
+                navigateTo(id)
+              }
+            >
+              {label}
+            </button>
+
+          ))}
+
         </nav>
 
-        <div className="sidebar-footer">
-          <span className="status-dot"></span>
-          System Active
+        <div className="sidebar-status">
+
+          <span className="status-dot" />
+
+          <span>System Active</span>
+
         </div>
 
       </aside>
 
 
-      {/* MAIN */}
+      {/* =====================================================
+          MAIN CONTENT
+      ====================================================== */}
 
       <main className="main-content">
 
-        {/* HEADER */}
 
-        <header className="topbar" id="overview">
+        {/* ===================================================
+            OVERVIEW
+        ==================================================== */}
 
-          <div>
+        <section
+          id="overview"
+          className="hero-section"
+        >
+
+          <div className="hero-content">
+
             <p className="eyebrow">
               TRANSPLANT OPERATIONS
             </p>
 
+            <div className="hero-title">
+
+              <div className="hero-logo-o">
+                O
+                <span>+</span>
+              </div>
+
+              <div className="hero-logo-rvia">
+                RVIA
+              </div>
+
+            </div>
+
             <h1>
-              Overview
+              Organ Recovery & Viability
+              Intelligence Assistant
             </h1>
+
+            <p className="hero-description">
+              ORVIA continuously evaluates simulated
+              transplant pathways, detects disruptions,
+              compares alternatives, and identifies
+              the best available pathway when conditions
+              change.
+            </p>
+
+            <div className="hero-status">
+
+              <span className="status-dot" />
+
+              LIVE OPTIMIZATION ENGINE
+
+            </div>
+
           </div>
 
-          <div className="live-status">
-            <span className="status-dot"></span>
-            LIVE
+
+          {/* ORGAN VISUAL */}
+
+          <div className="kidney-illustration">
+
+            <svg
+              viewBox="0 0 420 280"
+              className="kidney-svg"
+              aria-label="Kidney illustration"
+            >
+
+              {/* LEFT KIDNEY */}
+
+              <path
+                className="kidney-shape"
+                d="
+                  M150 40
+                  C95 42 62 82 65 137
+                  C68 191 101 222 143 216
+                  C170 212 179 190 173 163
+                  C168 139 176 122 188 103
+                  C202 79 184 40 150 40
+                  Z
+                "
+              />
+
+              {/* RIGHT KIDNEY */}
+
+              <path
+                className="kidney-shape"
+                d="
+                  M270 40
+                  C325 42 358 82 355 137
+                  C352 191 319 222 277 216
+                  C250 212 241 190 247 163
+                  C252 139 244 122 232 103
+                  C218 79 236 40 270 40
+                  Z
+                "
+              />
+
+              {/* LEFT URETER */}
+
+              <path
+                className="ureter"
+                d="
+                  M143 205
+                  C145 226 155 239 166 254
+                "
+              />
+
+              {/* RIGHT URETER */}
+
+              <path
+                className="ureter"
+                d="
+                  M277 205
+                  C275 226 265 239 254 254
+                "
+              />
+
+              {/* CENTRAL CONNECTION */}
+
+              <path
+                className="renal-vessel"
+                d="
+                  M185 120
+                  C200 112 220 112 235 120
+                "
+              />
+
+            </svg>
+
           </div>
 
-        </header>
+        </section>
 
 
-        {/* ORGAN STATUS */}
+        {/* ===================================================
+            ORGAN STATUS
+        ==================================================== */}
 
         <section className="organ-card">
 
-          <div className="organ-icon">
+          <div className="organ-icon-large">
             ♡
           </div>
 
-          <div className="organ-info">
+          <div className="organ-information">
 
             <p className="card-label">
               ORGAN STATUS
             </p>
 
             <h2>
-              {result?.organ?.type || 'Kidney'}{' '}
-              <span>#{result?.organ?.id || 'K174'}</span>
+              {result.organ?.type || "Kidney"}
+              <span>
+                #{result.organ?.id || "K174"}
+              </span>
             </h2>
 
             <p>
@@ -148,26 +524,31 @@ function App() {
 
           <div className="time-block">
 
-            <p className="card-label">
+            <span>
               TIME REMAINING
-            </p>
+            </span>
 
             <strong>
-              06:32:14
+              06:29:17
             </strong>
 
-            <span>
-              Simulated window
-            </span>
+            <small>
+              Simulated viability window
+            </small>
 
           </div>
 
         </section>
 
 
-        {/* CURRENT PATHWAY */}
+        {/* ===================================================
+            CURRENT PLAN
+        ==================================================== */}
 
-        <section className="section" id="pathway">
+        <section
+          id="pathways"
+          className="section"
+        >
 
           <div className="section-heading">
 
@@ -184,17 +565,16 @@ function App() {
             </div>
 
             <span
-              className={`feasible-badge ${
-                isBroken ? 'risk' : ''
-              }`}
+              className={
+                result.status ===
+                "no_feasible_pathway"
+                  ? "status-badge danger"
+                  : "status-badge"
+              }
             >
-
-              <span className="status-dot"></span>
-
-              {isBroken
-                ? 'PATHWAY REASSESSED'
-                : 'FEASIBLE'}
-
+              {result.status === "replanned"
+                ? "PATHWAY REASSESSED"
+                : "PATHWAY FEASIBLE"}
             </span>
 
           </div>
@@ -215,26 +595,21 @@ function App() {
               </strong>
 
               <span>
-                {result?.organ?.type || 'Kidney'} #
-                {result?.organ?.id || 'K174'}
+                {result.organ?.type} #
+                {result.organ?.id}
               </span>
 
             </div>
 
-
-            <div className="pathway-line"></div>
+            <div className="pathway-line" />
 
 
             {/* TRANSPORT */}
 
-            <div
-              className={`pathway-node ${
-                scenario === 'transport' ? 'node-risk' : ''
-              }`}
-            >
+            <div className="pathway-node">
 
               <div className="node-icon">
-                {scenario === 'transport' ? '⚠' : '→'}
+                🚑
               </div>
 
               <strong>
@@ -242,14 +617,13 @@ function App() {
               </strong>
 
               <span>
-                {result?.recommended_route ||
-                  'Route A'}
+                {result.recommended_route ||
+                  "No route"}
               </span>
 
             </div>
 
-
-            <div className="pathway-line"></div>
+            <div className="pathway-line" />
 
 
             {/* HOSPITAL */}
@@ -257,7 +631,7 @@ function App() {
             <div className="pathway-node">
 
               <div className="node-icon">
-                +
+                🏥
               </div>
 
               <strong>
@@ -265,13 +639,13 @@ function App() {
               </strong>
 
               <span>
-                {result?.destination || 'Hospital A'}
+                {result.destination ||
+                  "Unavailable"}
               </span>
 
             </div>
 
-
-            <div className="pathway-line"></div>
+            <div className="pathway-line" />
 
 
             {/* RECIPIENT */}
@@ -287,7 +661,8 @@ function App() {
               </strong>
 
               <span>
-                {result?.recipient?.id || 'PATIENT-A'}
+                {result.recipient?.id ||
+                  "Unavailable"}
               </span>
 
             </div>
@@ -297,282 +672,306 @@ function App() {
         </section>
 
 
-        {/* BACKEND RESULT */}
+        {/* ===================================================
+            ORVIA ANALYSIS
+        ==================================================== */}
 
-        {result && (
+        <section className="analysis-card">
 
-          <section className="analysis-card">
+          <div className="analysis-header">
 
-            <div className="analysis-header">
+            <div>
 
-              <div>
+              <p className="card-label">
+                ORVIA ANALYSIS
+              </p>
 
-                <p className="card-label">
-                  ORVIA ANALYSIS
-                </p>
+              <h2>
+                {explanation.title ||
+                  "Pathway analysis"}
+              </h2>
 
-                <h2>
-                  Bottleneck Detected
-                </h2>
+            </div>
 
-              </div>
+            {bottlenecks.length > 0 && (
 
               <span className="risk-label">
-                {result.scenario?.toUpperCase()}
+                BOTTLENECK DETECTED
               </span>
-
-            </div>
-
-
-            <div className="analysis-grid">
-
-              <div className="analysis-item">
-
-                <span className="analysis-icon">
-                  ⚠
-                </span>
-
-                <div>
-
-                  <strong>
-                    {result.bottleneck?.join(', ') ||
-                      'System bottleneck'}
-                  </strong>
-
-                  <p>
-                    {result.message}
-                  </p>
-
-                </div>
-
-              </div>
-
-
-              <div className="analysis-item">
-
-                <span className="analysis-icon">
-                  ↻
-                </span>
-
-                <div>
-
-                  <strong>
-                    Alternative identified
-                  </strong>
-
-                  <p>
-                    ORVIA evaluated the remaining feasible
-                    pathways and selected the best available
-                    alternative.
-                  </p>
-
-                </div>
-
-              </div>
-
-            </div>
-
-
-            {/* SELECTED PATHWAY */}
-
-            <div className="alternative">
-
-              <div>
-
-                <p className="card-label">
-                  SELECTED PATHWAY
-                </p>
-
-                <div className="alternative-path">
-
-                  <span>
-                    ♡ Organ
-                  </span>
-
-                  <span>→</span>
-
-                  <span className="highlight">
-                    🚑 {result.recommended_route}
-                  </span>
-
-                  <span>→</span>
-
-                  <span>
-                    + {result.destination}
-                  </span>
-
-                  <span>→</span>
-
-                  <span>
-                    ♙ {result.recipient?.id}
-                  </span>
-
-                </div>
-
-              </div>
-
-
-              <div className="alternative-status">
-
-                <span className="status-dot"></span>
-
-                Pathway preserved
-
-              </div>
-
-            </div>
-
-
-            {/* DECISION DETAILS */}
-
-            <div className="decision-details">
-
-              <div>
-                <span>Travel time</span>
-                <strong>
-                  {result.travel_time} min
-                </strong>
-              </div>
-
-              <div>
-                <span>Risk score</span>
-                <strong>
-                  {result.risk_score}
-                </strong>
-              </div>
-
-              <div>
-                <span>Pathway score</span>
-                <strong>
-                  {result.pathway_score}
-                </strong>
-              </div>
-
-            </div>
-
-
-            {/* ALTERNATIVES */}
-
-            {result.alternatives?.length > 0 && (
-
-              <div className="alternatives-list">
-
-                <p className="card-label">
-                  PATHWAY OPTIONS
-                </p>
-
-                {result.alternatives.map((option, index) => (
-
-                  <div
-                    className="status-row"
-                    key={`${option.route}-${index}`}
-                  >
-
-                    <span>
-                      {option.route}
-                    </span>
-
-                    <strong
-                      className={
-                        option.status === 'selected'
-                          ? 'healthy'
-                          : option.status === 'unavailable'
-                            ? 'danger'
-                            : ''
-                      }
-                    >
-                      {option.status}
-                    </strong>
-
-                  </div>
-
-                ))}
-
-              </div>
 
             )}
 
-          </section>
-
-        )}
+          </div>
 
 
-        {/* MAP */}
+          {/* BOTTLENECKS */}
 
-        <section className="map-section">
+          {bottlenecks.length > 0 && (
+
+            <div className="analysis-grid">
+
+              {bottlenecks.map(
+                (item, index) => (
+
+                  <div
+                    className="analysis-item"
+                    key={
+                      item.type ||
+                      `${item.label}-${index}`
+                    }
+                  >
+
+                    <div className="analysis-icon">
+                      ⚠
+                    </div>
+
+                    <div>
+
+                      <strong>
+                        {item.label ||
+                          formatScenarioName(
+                            item.type
+                          )}
+                      </strong>
+
+                      <p>
+                        {item.message ||
+                          "This condition affects the current pathway."}
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                )
+              )}
+
+            </div>
+
+          )}
+
+
+          {/* SIMPLE EXPLANATION */}
+
+          <div className="decision-explanation">
+
+            <div className="decision-title">
+
+              <span>
+                ✦
+              </span>
+
+              <strong>
+                What ORVIA decided
+              </strong>
+
+            </div>
+
+            <p>
+              {explanation.summary ||
+                result.message}
+            </p>
+
+            <p>
+              {explanation.details}
+            </p>
+
+            <p>
+              {explanation.action}
+            </p>
+
+          </div>
+
+
+          {/* HUMAN OVERSIGHT */}
+
+          <div className="decision-notice">
+
+            <div className="notice-icon">
+              !
+            </div>
+
+            <div>
+
+              <strong>
+                Human decision required
+              </strong>
+
+              <p>
+                {result.decision_notice ||
+                  "ORVIA provides decision support only. The authorized transplant team makes the final clinical decision."}
+              </p>
+
+            </div>
+
+          </div>
+
+
+          {/* METRICS */}
+
+          <div className="decision-details">
+
+            <div>
+
+              <span>
+                Travel time
+              </span>
+
+              <strong>
+                {result.travel_time ?? "—"}
+                <small> min</small>
+              </strong>
+
+            </div>
+
+            <div>
+
+              <span>
+                Risk score
+              </span>
+
+              <strong>
+                {result.risk_score ?? "—"}
+              </strong>
+
+            </div>
+
+            <div>
+
+              <span>
+                Pathway score
+              </span>
+
+              <strong>
+                {result.pathway_score ?? "—"}
+                <small>/100</small>
+              </strong>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        {/* ===================================================
+            PATHWAY OPTIONS
+        ==================================================== */}
+
+        <section className="section">
 
           <div className="section-heading">
 
             <div>
 
               <p className="card-label">
-                LIVE ROUTE
+                PATHWAY OPTIONS
               </p>
 
               <h2>
-                Pathway Map
+                Available routes
               </h2>
 
             </div>
 
-            <span className="map-status">
-              ● {result?.recommended_route || 'Route A'}
-            </span>
-
           </div>
 
 
-          <div className="map-container">
+          <div className="route-options">
 
-            <div className="map-overlay">
+            {alternatives.map(
+              (alternative) => (
 
-              <p className="card-label">
-                ACTIVE PATHWAY
-              </p>
+                <div
+                  key={alternative.route}
+                  className={
+                    `route-option ${alternative.status}`
+                  }
+                >
 
-              <strong>
-                {result?.recommended_route || 'Route A'}
-              </strong>
+                  <div className="route-icon">
+                    🚑
+                  </div>
 
-              <span>
-                {result?.travel_time || 36} min
-              </span>
+                  <div className="route-content">
 
-            </div>
+                    <strong>
+                      {alternative.route}
+                    </strong>
 
-            <div className="orvia-map">
-              {/* Existing Leaflet map component goes here */}
-            </div>
+                    <p>
+                      {alternative.reason}
+                    </p>
+
+                  </div>
+
+                  <span className="route-status">
+                    {alternative.status}
+                  </span>
+
+                </div>
+
+              )
+            )}
 
           </div>
 
         </section>
 
 
-        {/* BOTTOM GRID */}
+        {/* ===================================================
+            MAP
+        ==================================================== */}
 
-        <section className="bottom-grid" id="monitor">
+      <section className="map-section">
+
+  <div className="section-heading">
+
+    <div>
+      <p className="card-label">LIVE ROUTE</p>
+      <h2>Pathway Map</h2>
+    </div>
+
+    <button
+      className="google-link"
+      onClick={openGoogleMaps}
+    >
+      Google Maps ↗
+    </button>
+
+  </div>
+
+  <div className="map-card">
+
+    <MapView
+      route={result.recommended_route || "Route A"}
+      destination={result.destination || "Hospital A"}
+      travelTime={result.travel_time || 0}
+    />
+
+  </div>
+
+</section>
 
 
-          {/* MONITORING */}
+        {/* ===================================================
+            MONITORING
+        ==================================================== */}
+
+        <section
+          id="monitor"
+          className="monitor-section"
+        >
 
           <div className="panel">
 
-            <div className="section-heading">
+            <p className="card-label">
+              MONITORING
+            </p>
 
-              <div>
-
-                <p className="card-label">
-                  MONITORING
-                </p>
-
-                <h2>
-                  System Status
-                </h2>
-
-              </div>
-
-            </div>
+            <h2>
+              System Status
+            </h2>
 
 
             <div className="status-list">
@@ -584,15 +983,12 @@ function App() {
                 </span>
 
                 <strong
-                  className={
-                    scenario === 'transport'
-                      ? 'danger'
-                      : 'healthy'
-                  }
+                  className={getStatusClass(
+                    monitoring.transport
+                  )}
                 >
-                  {scenario === 'transport'
-                    ? 'Disrupted'
-                    : 'Operational'}
+                  {monitoring.transport ||
+                    "Operational"}
                 </strong>
 
               </div>
@@ -605,15 +1001,12 @@ function App() {
                 </span>
 
                 <strong
-                  className={
-                    scenario === 'hospital'
-                      ? 'danger'
-                      : 'healthy'
-                  }
+                  className={getStatusClass(
+                    monitoring.hospital_capacity
+                  )}
                 >
-                  {scenario === 'hospital'
-                    ? 'Unavailable'
-                    : 'Available'}
+                  {monitoring.hospital_capacity ||
+                    "Available"}
                 </strong>
 
               </div>
@@ -626,15 +1019,12 @@ function App() {
                 </span>
 
                 <strong
-                  className={
-                    scenario === 'operating_room'
-                      ? 'danger'
-                      : 'healthy'
-                  }
+                  className={getStatusClass(
+                    monitoring.operating_room
+                  )}
                 >
-                  {scenario === 'operating_room'
-                    ? 'Unavailable'
-                    : 'Available'}
+                  {monitoring.operating_room ||
+                    "Available"}
                 </strong>
 
               </div>
@@ -647,15 +1037,12 @@ function App() {
                 </span>
 
                 <strong
-                  className={
-                    scenario === 'delay'
-                      ? 'danger'
-                      : 'healthy'
-                  }
+                  className={getStatusClass(
+                    monitoring.time_margin
+                  )}
                 >
-                  {scenario === 'delay'
-                    ? 'Reduced'
-                    : 'Healthy'}
+                  {monitoring.time_margin ||
+                    "Healthy"}
                 </strong>
 
               </div>
@@ -664,90 +1051,211 @@ function App() {
 
           </div>
 
-
-          {/* SCENARIO LAB */}
-
-          <div
-            className="action-panel"
-            id="scenarios"
-          >
-
-            <p className="card-label">
-              SCENARIO LAB
-            </p>
-
-            <h2>
-              Test the pathway
-            </h2>
-
-            <p>
-              Introduce a disruption and let ORVIA
-              reassess the pathway and identify a
-              feasible alternative.
-            </p>
+        </section>
 
 
-            <div className="scenario-buttons">
+        {/* ===================================================
+            SCENARIO LAB
+        ==================================================== */}
 
-              <button
-                onClick={() => runScenario('transport')}
-                disabled={loading}
-              >
-                🚑 Transport
-              </button>
+        <section
+          id="scenarios"
+          className="scenario-section"
+        >
 
-              <button
-                onClick={() => runScenario('hospital')}
-                disabled={loading}
-              >
-                🏥 Hospital
-              </button>
+          <div className="scenario-header">
 
-              <button
-                onClick={() => runScenario('operating_room')}
-                disabled={loading}
-              >
-                ⚕️ Operating Room
-              </button>
+            <div>
 
-              <button
-                onClick={() => runScenario('delay')}
-                disabled={loading}
-              >
-                ⏱ Delay
-              </button>
+              <p className="card-label">
+                SCENARIO LAB
+              </p>
+
+              <h2>
+                Test the pathway
+              </h2>
+
+              <p>
+                Introduce one or more simulated
+                disruptions and let ORVIA reassess
+                the pathway.
+              </p>
 
             </div>
 
+            <div className="simulation-indicator">
 
-            {loading && (
+              <span />
 
-              <div className="simulation-loading">
-                <span className="status-dot"></span>
-                ORVIA optimization engine analyzing...
-              </div>
+              SIMULATION MODE
 
+            </div>
+
+          </div>
+
+
+          {/* SCENARIO BUTTONS */}
+
+          <div className="scenario-buttons">
+
+            {Object.entries(
+              scenarioLabels
+            ).map(
+              ([scenario, label]) => (
+
+                <button
+                  key={scenario}
+                  className={
+                    activeScenarios.includes(
+                      scenario
+                    )
+                      ? "scenario-active"
+                      : ""
+                  }
+                  onClick={() =>
+                    handleScenario(
+                      scenario
+                    )
+                  }
+                  disabled={loading}
+                >
+
+                  <span className="scenario-icon">
+                    {scenarioIcons[scenario]}
+                  </span>
+
+                  <span>
+                    {label}
+                  </span>
+
+                </button>
+
+              )
             )}
 
+          </div>
 
-            {error && (
 
-              <div className="warning-message">
-                ⚠ {error}
+          {/* ACTIVE SCENARIOS */}
+
+          {activeScenarios.length > 0 && (
+
+            <div className="active-disruptions">
+
+              <strong>
+                Active simulations
+              </strong>
+
+              <div className="active-tags">
+
+                {activeScenarios.map(
+                  (scenario) => (
+
+                    <span
+                      key={scenario}
+                    >
+                      {scenarioIcons[scenario]}
+                      {" "}
+                      {formatScenarioName(
+                        scenario
+                      )}
+                    </span>
+
+                  )
+                )}
+
               </div>
 
-            )}
+            </div>
+
+          )}
 
 
-            {result && !loading && (
+          {/* LOADING */}
 
-              <button
-                className="break-button"
-                onClick={restorePlan}
-              >
-                Restore the Plan
-                <span>→</span>
-              </button>
+          {loading && (
+
+            <div className="simulation-running">
+
+              <span className="spinner" />
+
+              ORVIA is reassessing the pathway...
+
+            </div>
+
+          )}
+
+
+          {/* RESET */}
+
+          <button
+            className="break-button"
+            onClick={restorePlan}
+            disabled={loading}
+          >
+
+            {loading
+              ? "Running ORVIA..."
+              : "Restore the Plan →"}
+
+          </button>
+
+        </section>
+
+
+        {/* ===================================================
+            FINAL DECISION
+        ==================================================== */}
+
+        <section className="final-decision">
+
+          <p className="card-label">
+            ORVIA DECISION
+          </p>
+
+          <h2>
+            Why this pathway?
+          </h2>
+
+          <p className="final-summary">
+
+            {explanation.summary ||
+              result.message}
+
+          </p>
+
+
+          <div className="final-choice">
+
+            <span>
+              SELECTED PATHWAY
+            </span>
+
+            <strong>
+              {result.recommended_route ||
+                "No feasible route"}
+            </strong>
+
+            {result.destination && (
+
+              <p>
+
+                ORVIA selected this route because
+                it is the best feasible simulated
+                option for{" "}
+
+                <strong>
+                  {result.destination}
+                </strong>
+
+                {" "}with a simulated travel time
+                of{" "}
+
+                <strong>
+                  {result.travel_time} minutes
+                </strong>.
+
+              </p>
 
             )}
 
@@ -755,11 +1263,11 @@ function App() {
 
         </section>
 
+
       </main>
 
     </div>
-  )
+  );
 }
 
-export default App
-
+export default App;
