@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import MapView from "./MapView";
 import "./App.css";
@@ -17,6 +18,11 @@ const scenarioIcons = {
   operating_room: "⚕",
   delay: "⏱",
 };
+
+// ============================================================
+// HELPERS
+// ============================================================
+
 function formatTime(totalSeconds) {
   const hours = Math.floor(totalSeconds / 3600);
 
@@ -26,80 +32,360 @@ function formatTime(totalSeconds) {
 
   const seconds = totalSeconds % 60;
 
-  return [
-    hours,
-    minutes,
-    seconds,
-  ]
+  return [hours, minutes, seconds]
     .map((value) => String(value).padStart(2, "0"))
     .join(":");
 }
 
+function getStatusClass(value) {
+  if (
+    value === "Disrupted" ||
+    value === "Unavailable" ||
+    value === "Reduced"
+  ) {
+    return "status-danger";
+  }
+
+  return "status-healthy";
+}
+
+// ============================================================
+// PATHWAY NODE STATUS
+// Only turns red when the actual value changed
+// from the ORIGINAL PLAN.
+// ============================================================
+
+function getPathwayNodeClass(
+  node,
+  result,
+  originalPlan
+) {
+  if (!originalPlan || !result) {
+    return "pathway-node pathway-node-healthy";
+  }
+
+  let changed = false;
+
+  if (node === "organ") {
+    changed =
+      result.organ?.id !== originalPlan.organ?.id;
+  }
+
+  if (node === "transport") {
+    changed =
+      result.recommended_route !==
+      originalPlan.recommended_route;
+  }
+
+  if (node === "hospital") {
+    changed =
+      result.destination !==
+      originalPlan.destination;
+  }
+
+  if (node === "recipient") {
+    changed =
+      result.recipient?.id !==
+      originalPlan.recipient?.id;
+  }
+
+  return changed
+    ? "pathway-node pathway-node-danger"
+    : "pathway-node pathway-node-healthy";
+}
+
+// ============================================================
+// DISRUPTION LABEL
+// ============================================================
+
+function getPathwayDisruptionLabel(
+  node,
+  result,
+  originalPlan
+) {
+  if (!result || !originalPlan) {
+    return null;
+  }
+
+  if (node === "transport") {
+    if (
+      result.recommended_route !==
+      originalPlan.recommended_route
+    ) {
+      return "CHANGED";
+    }
+  }
+
+  if (node === "hospital") {
+    if (
+      result.destination !==
+      originalPlan.destination
+    ) {
+      return "CHANGED";
+    }
+  }
+
+  if (node === "organ") {
+    if (
+      result.organ?.id !==
+      originalPlan.organ?.id
+    ) {
+      return "CHANGED";
+    }
+  }
+
+  if (node === "recipient") {
+    if (
+      result.recipient?.id !==
+      originalPlan.recipient?.id
+    ) {
+      return "CHANGED";
+    }
+  }
+
+  return null;
+}
+
+function getSimpleScenarioExplanation(
+  scenarios,
+  result
+) {
+  const active = Array.isArray(scenarios)
+    ? scenarios
+    : [];
+
+  if (active.includes("hospital")) {
+    return {
+      happened:
+        "ORVIA found that the planned hospital is no longer available.",
+      did:
+        `It checked the available hospitals and selected ${result?.destination || "the best available hospital"} for the transplant pathway.`,
+      changed:
+        `The Hospital label and ${result?.destination || "new hospital"} are shown in red. The other pathway parts remain unchanged.`
+    };
+  }
+
+  if (active.includes("operating_room")) {
+    return {
+      happened:
+        "ORVIA found that the planned operating room is unavailable.",
+      did:
+        `It checked the available hospital options and selected ${result?.destination || "an alternative hospital"} with an available operating room.`,
+      changed:
+        `The Hospital label and ${result?.destination || "new hospital"} are shown in red. The other pathway parts remain unchanged.`
+    };
+  }
+
+  if (active.includes("transport")) {
+    return {
+      happened:
+        "ORVIA found a problem with the planned transport route.",
+      did:
+        `It compared the available routes and selected ${result?.recommended_route || "the best alternative route"} for the pathway.`,
+      changed:
+        `The Transport label and ${result?.recommended_route || "new route"} are shown in red. The other pathway parts remain unchanged.`
+    };
+  }
+
+  if (active.includes("delay")) {
+    return {
+      happened:
+        "ORVIA found that the planned pathway is affected by a major delay.",
+      did:
+        `It compared the available routes and selected ${result?.recommended_route || "the best available route"} under the new conditions.`,
+      changed:
+        `The Transport label and ${result?.recommended_route || "selected route"} are shown in red when the route changes. The other pathway parts remain unchanged.`
+    };
+  }
+
+  return {
+    happened:
+      "ORVIA found a change in the original transplant plan.",
+    did:
+      "It checked the available options and selected the best alternative for the transplant.",
+    changed:
+      "The red pathway item shows exactly what changed. The other parts of the pathway remain unchanged."
+  };
+}
+
+// ============================================================
+// APP
+// ============================================================
+
 function App() {
-  const [activeTab, setActiveTab] = useState("overview");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] =
+    useState("overview");
 
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [menuOpen, setMenuOpen] =
+    useState(false);
 
-  const [activeScenarios, setActiveScenarios] = useState([]);
-  const [timeRemaining, setTimeRemaining] = useState(6 * 60 * 60 + 29 * 60 + 17)
+  const [result, setResult] =
+    useState(null);
 
-  // ----------------------------------------------------------
+  const [loading, setLoading] =
+    useState(false);
+
+  const [
+    isTestingScenario,
+    setIsTestingScenario,
+  ] = useState(false);
+
+  const [error, setError] =
+    useState("");
+
+  const [
+    activeScenarios,
+    setActiveScenarios,
+  ] = useState([]);
+
+  // ==========================================================
+  // ORIGINAL PLAN
+  // ==========================================================
+
+  const [originalPlan, setOriginalPlan] =
+    useState(null);
+
+  // ==========================================================
+  // SIMULATED TIME
+  // IMPORTANT:
+  // This timer is completely independent from scenarios.
+  // Testing a scenario does NOT reset the timer.
+  // ==========================================================
+
+  const [timeRemaining, setTimeRemaining] =
+    useState(() => {
+      const saved =
+        localStorage.getItem(
+          "orvia_time_remaining"
+        );
+
+      return saved
+        ? Number(saved)
+        : 6 * 60 * 60 +
+            29 * 60 +
+            17;
+    });
+
+  // ==========================================================
   // INITIAL LOAD
-  // ----------------------------------------------------------
+  // ==========================================================
 
   useEffect(() => {
     runSimulation([]);
   }, []);
-  // ----------------------------------------------------------
-// COUNTDOWN TIMER
-// ----------------------------------------------------------
 
-useEffect(() => {
-  const timer = setInterval(() => {
-    setTimeRemaining((previousTime) => {
-      if (previousTime <= 0) {
-        clearInterval(timer);
-        return 0;
-      }
+  // ==========================================================
+  // SAVE ORIGINAL PLAN
+  //
+  // This runs ONLY for the initial healthy plan.
+  // Once saved, it is never replaced when scenarios run.
+  // ==========================================================
 
-      return previousTime - 1;
-    });
-  }, 1000);
+  useEffect(() => {
+    if (
+      result &&
+      !originalPlan &&
+      activeScenarios.length === 0
+    ) {
+      setOriginalPlan({
+        recommended_route:
+          result.recommended_route,
 
-  return () => clearInterval(timer);
-}, []);
+        destination:
+          result.destination,
 
-  // ----------------------------------------------------------
-  // SIMULATION
-  // ----------------------------------------------------------
+        travel_time:
+          result.travel_time,
 
-  async function runSimulation(scenarios = activeScenarios) {
+        risk_score:
+          result.risk_score,
+
+        pathway_score:
+          result.pathway_score,
+
+        organ:
+          result.organ,
+
+        recipient:
+          result.recipient,
+      });
+    }
+  }, [
+    result,
+    originalPlan,
+    activeScenarios,
+  ]);
+
+  // ==========================================================
+  // COUNTDOWN
+  //
+  // Runs continuously.
+  // Scenario testing does NOT affect this timer.
+  // ==========================================================
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeRemaining((previousTime) => {
+        const nextTime = Math.max(
+          previousTime - 1,
+          0
+        );
+
+        localStorage.setItem(
+          "orvia_time_remaining",
+          String(nextTime)
+        );
+
+        return nextTime;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // ==========================================================
+  // RUN SIMULATION
+  // ==========================================================
+
+  async function runSimulation(
+    scenarios = activeScenarios
+  ) {
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch(`${API_URL}/simulate`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          scenarios,
-        }),
-      });
+      const response = await fetch(
+        `${API_URL}/simulate`,
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+
+          body: JSON.stringify({
+            scenarios,
+          }),
+        }
+      );
 
       if (!response.ok) {
-        throw new Error("ORVIA simulation failed");
+        throw new Error(
+          "ORVIA simulation failed"
+        );
       }
 
-      const data = await response.json();
+      const data =
+        await response.json();
 
       setResult(data);
     } catch (err) {
-      console.error(err);
+      console.error(
+        "ORVIA error:",
+        err
+      );
+
       setError(
         "ORVIA could not connect to the optimization engine."
       );
@@ -108,45 +394,84 @@ useEffect(() => {
     }
   }
 
-  // ----------------------------------------------------------
-  // SCENARIO
-  // ----------------------------------------------------------
+  // ==========================================================
+  // SCENARIO SELECTION
+  // ==========================================================
 
-  async function handleScenario(scenario) {
-    let nextScenarios;
+  function handleScenario(scenario) {
+    setActiveScenarios(
+      (previousScenarios) => {
+        if (
+          previousScenarios.includes(
+            scenario
+          )
+        ) {
+          return previousScenarios.filter(
+            (item) =>
+              item !== scenario
+          );
+        }
 
-    if (activeScenarios.includes(scenario)) {
-      nextScenarios = activeScenarios.filter(
-        (item) => item !== scenario
-      );
-    } else {
-      nextScenarios = [
-        ...activeScenarios,
-        scenario,
-      ];
-    }
-
-    setActiveScenarios(nextScenarios);
-
-    await runSimulation(nextScenarios);
-
-    setActiveTab("scenarios");
+        return [
+          ...previousScenarios,
+          scenario,
+        ];
+      }
+    );
   }
 
-  // ----------------------------------------------------------
-  // RESET
-  // ----------------------------------------------------------
+  // ==========================================================
+  // TEST SCENARIO
+  // ==========================================================
+
+  async function testSelectedScenario() {
+    if (
+      activeScenarios.length === 0
+    ) {
+      return;
+    }
+
+    setIsTestingScenario(true);
+
+    try {
+      await runSimulation(
+        activeScenarios
+      );
+
+      setActiveTab("pathways");
+
+      setTimeout(() => {
+        document
+          .getElementById("pathways")
+          ?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+      }, 100);
+    } finally {
+      setIsTestingScenario(false);
+    }
+  }
+
+  // ==========================================================
+  // RESTORE ORIGINAL PLAN
+  //
+  // This restores the pathway.
+  // The simulated timer is intentionally NOT reset.
+  // ==========================================================
 
   async function restorePlan() {
     setActiveScenarios([]);
 
+    setOriginalPlan(null);
+
     await runSimulation([]);
 
-    setActiveTab("overview");
+    setActiveTab("pathways");
 
     setTimeout(() => {
       document
-        .getElementById("overview")
+        .getElementById("pathways")
         ?.scrollIntoView({
           behavior: "smooth",
           block: "start",
@@ -154,9 +479,9 @@ useEffect(() => {
     }, 100);
   }
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // GOOGLE MAPS
-  // ----------------------------------------------------------
+  // ==========================================================
 
   function openGoogleMaps() {
     if (!result?.destination) {
@@ -164,18 +489,24 @@ useEffect(() => {
     }
 
     const destinationCoordinates = {
-      "Hospital A": "18.5314,73.8446",
-      "Hospital B": "18.5432,73.8567",
+      "Hospital A":
+        "18.5314,73.8446",
+
+      "Hospital B":
+        "18.5432,73.8567",
     };
 
     const destination =
-      destinationCoordinates[result.destination];
+      destinationCoordinates[
+        result.destination
+      ];
 
     if (!destination) {
       return;
     }
 
-    const origin = "18.5204,73.8567";
+    const origin =
+      "18.5204,73.8567";
 
     const url =
       `https://www.google.com/maps/dir/?api=1` +
@@ -190,16 +521,16 @@ useEffect(() => {
     );
   }
 
-  // ----------------------------------------------------------
+  // ==========================================================
   // NAVIGATION
-  // ----------------------------------------------------------
+  // ==========================================================
 
   function navigateTo(tab) {
     setActiveTab(tab);
-    setMenuOpen(false);
 
     setTimeout(() => {
-      const element = document.getElementById(tab);
+      const element =
+        document.getElementById(tab);
 
       if (element) {
         element.scrollIntoView({
@@ -210,29 +541,22 @@ useEffect(() => {
     }, 80);
   }
 
-  // ----------------------------------------------------------
-  // HELPERS
-  // ----------------------------------------------------------
+  // ==========================================================
+  // FORMAT SCENARIO
+  // ==========================================================
 
-  function formatScenarioName(scenario) {
-    return scenarioLabels[scenario] || scenario;
+  function formatScenarioName(
+    scenario
+  ) {
+    return (
+      scenarioLabels[scenario] ||
+      scenario
+    );
   }
 
-  function getStatusClass(value) {
-    if (
-      value === "Disrupted" ||
-      value === "Unavailable" ||
-      value === "Reduced"
-    ) {
-      return "status-danger";
-    }
-
-    return "status-healthy";
-  }
-
-  // ----------------------------------------------------------
-  // LOADING
-  // ----------------------------------------------------------
+  // ==========================================================
+  // LOADING SCREEN
+  // ==========================================================
 
   if (!result && loading) {
     return (
@@ -248,14 +572,17 @@ useEffect(() => {
           </span>
         </div>
 
-        <p>Initializing optimization engine...</p>
+        <p>
+          Initializing optimization
+          engine...
+        </p>
       </div>
     );
   }
 
-  // ----------------------------------------------------------
-  // ERROR
-  // ----------------------------------------------------------
+  // ==========================================================
+  // ERROR SCREEN
+  // ==========================================================
 
   if (!result && error) {
     return (
@@ -266,12 +593,16 @@ useEffect(() => {
             <small>RVIA</small>
           </div>
 
-          <h2>ORVIA is offline</h2>
+          <h2>
+            ORVIA is offline
+          </h2>
 
           <p>{error}</p>
 
           <button
-            onClick={() => runSimulation([])}
+            onClick={() =>
+              runSimulation([])
+            }
           >
             Retry connection
           </button>
@@ -284,14 +615,25 @@ useEffect(() => {
     return null;
   }
 
-  const bottlenecks = Array.isArray(
-    result.bottleneck
-  )
-    ? result.bottleneck
-    : [];
+  // ==========================================================
+  // RESULT DATA
+  // ==========================================================
+
+  const bottlenecks =
+    Array.isArray(
+      result.bottleneck
+    )
+      ? result.bottleneck
+      : [];
 
   const explanation =
     result.explanation || {};
+
+  const simpleExplanation =
+    getSimpleScenarioExplanation(
+      activeScenarios,
+      result
+    );
 
   const monitoring =
     result.monitoring || {};
@@ -299,10 +641,48 @@ useEffect(() => {
   const alternatives =
     result.alternatives || [];
 
+  // ==========================================================
+  // PATHWAY STATUS
+  // ==========================================================
+
+  const pathwayIsFeasible =
+    result.status !==
+    "no_feasible_pathway";
+
+  const pathwayStatusClass =
+    pathwayIsFeasible
+      ? "status-badge"
+      : "status-badge danger";
+
+  const pathwayStatusText =
+    result.status === "replanned"
+      ? "PATHWAY REASSESSED"
+      : pathwayIsFeasible
+      ? "PATHWAY FEASIBLE"
+      : "NO FEASIBLE PATHWAY";
+
+  // ==========================================================
+  // CURRENT PLAN DISPLAY
+  // ==========================================================
+
+  const currentDestination =
+    result.destination ||
+    originalPlan?.destination ||
+    "Unavailable";
+
+  const currentRoute =
+    result.recommended_route ||
+    originalPlan?.recommended_route ||
+    "No route";
+
+  // ==========================================================
+  // RENDER
+  // ==========================================================
+
   return (
     <div className="app">
 
-      {/* =====================================================
+      {/* ======================================================
           SIDEBAR
       ====================================================== */}
 
@@ -314,10 +694,7 @@ useEffect(() => {
         }
       >
 
-        {/* LOGO */}
-
         <div className="brand">
-
           <div className="brand-mark">
 
             <div className="brand-o">
@@ -330,24 +707,31 @@ useEffect(() => {
             </div>
 
           </div>
-
         </div>
 
-        {/* THREE LINE MENU */}
+        <div className="menu-control">
 
-        <button
-          className="menu-button"
-          onClick={() =>
-            setMenuOpen(!menuOpen)
-          }
-          aria-label="Open ORVIA navigation"
-        >
-          <span />
-          <span />
-          <span />
-        </button>
+          <span className="menu-label">
+            MENU
+          </span>
 
-        {/* NAVIGATION */}
+          <button
+            className="menu-button"
+            onClick={() =>
+              setMenuOpen(
+                (previous) =>
+                  !previous
+              )
+            }
+            aria-label="Toggle ORVIA navigation"
+            aria-expanded={menuOpen}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
+
+        </div>
 
         <nav
           className={
@@ -362,23 +746,25 @@ useEffect(() => {
             ["pathways", "Pathways"],
             ["monitor", "Monitor"],
             ["scenarios", "Scenarios"],
-          ].map(([id, label]) => (
+          ].map(
+            ([id, label]) => (
 
-            <button
-              key={id}
-              className={
-                activeTab === id
-                  ? "nav-item active"
-                  : "nav-item"
-              }
-              onClick={() =>
-                navigateTo(id)
-              }
-            >
-              {label}
-            </button>
+              <button
+                key={id}
+                className={
+                  activeTab === id
+                    ? "nav-item active"
+                    : "nav-item"
+                }
+                onClick={() =>
+                  navigateTo(id)
+                }
+              >
+                {label}
+              </button>
 
-          ))}
+            )
+          )}
 
         </nav>
 
@@ -386,21 +772,21 @@ useEffect(() => {
 
           <span className="status-dot" />
 
-          <span>System Active</span>
+          <span>
+            System Active
+          </span>
 
         </div>
 
       </aside>
 
-
-      {/* =====================================================
-          MAIN CONTENT
+      {/* ======================================================
+          MAIN
       ====================================================== */}
 
       <main className="main-content">
 
-
-        {/* ===================================================
+        {/* ====================================================
             OVERVIEW
         ==================================================== */}
 
@@ -434,156 +820,68 @@ useEffect(() => {
             </h1>
 
             <p className="hero-description">
-              ORVIA continuously evaluates simulated
-              transplant pathways, detects disruptions,
-              compares alternatives, and identifies
-              the best available pathway when conditions
-              change.
+              ORVIA continuously evaluates
+              simulated transplant pathways,
+              detects disruptions, compares
+              alternatives, and identifies
+              the best available pathway when
+              conditions change.
             </p>
 
             <div className="hero-status">
-
               <span className="status-dot" />
-
               LIVE OPTIMIZATION ENGINE
+            </div>
+
+          </div>
+
+          {/* ==================================================
+              3D GLOBE
+          ================================================== */}
+
+          <div className="hero-globe">
+
+            <div className="globe-aura" />
+
+            <div className="orbit orbit-one">
+              <span className="orbit-node orbit-node-one" />
+            </div>
+
+            <div className="orbit orbit-two">
+              <span className="orbit-node orbit-node-two" />
+            </div>
+
+            <div className="orbit orbit-three">
+              <span className="orbit-node orbit-node-three" />
+            </div>
+
+            <div className="globe">
+
+              <div className="globe-grid horizontal-one" />
+              <div className="globe-grid horizontal-two" />
+              <div className="globe-grid horizontal-three" />
+
+              <div className="globe-grid vertical-one" />
+              <div className="globe-grid vertical-two" />
+              <div className="globe-grid vertical-three" />
+
+              <div className="globe-heart">
+                ♡
+              </div>
 
             </div>
 
           </div>
 
-
-          {/* ORGAN VISUAL */}
-
-          <div className="kidney-illustration">
-
-            <svg
-              viewBox="0 0 420 280"
-              className="kidney-svg"
-              aria-label="Kidney illustration"
-            >
-
-              {/* LEFT KIDNEY */}
-
-              <path
-                className="kidney-shape"
-                d="
-                  M150 40
-                  C95 42 62 82 65 137
-                  C68 191 101 222 143 216
-                  C170 212 179 190 173 163
-                  C168 139 176 122 188 103
-                  C202 79 184 40 150 40
-                  Z
-                "
-              />
-
-              {/* RIGHT KIDNEY */}
-
-              <path
-                className="kidney-shape"
-                d="
-                  M270 40
-                  C325 42 358 82 355 137
-                  C352 191 319 222 277 216
-                  C250 212 241 190 247 163
-                  C252 139 244 122 232 103
-                  C218 79 236 40 270 40
-                  Z
-                "
-              />
-
-              {/* LEFT URETER */}
-
-              <path
-                className="ureter"
-                d="
-                  M143 205
-                  C145 226 155 239 166 254
-                "
-              />
-
-              {/* RIGHT URETER */}
-
-              <path
-                className="ureter"
-                d="
-                  M277 205
-                  C275 226 265 239 254 254
-                "
-              />
-
-              {/* CENTRAL CONNECTION */}
-
-              <path
-                className="renal-vessel"
-                d="
-                  M185 120
-                  C200 112 220 112 235 120
-                "
-              />
-
-            </svg>
-
-          </div>
-
         </section>
 
-
-        {/* ===================================================
-            ORGAN STATUS
-        ==================================================== */}
-
-        <section className="organ-card">
-
-          <div className="organ-icon-large">
-            ♡
-          </div>
-
-          <div className="organ-information">
-
-            <p className="card-label">
-              ORGAN STATUS
-            </p>
-
-            <h2>
-              {result.organ?.type || "Kidney"}
-              <span>
-                #{result.organ?.id || "K174"}
-              </span>
-            </h2>
-
-            <p>
-              Available for simulated allocation
-            </p>
-
-          </div>
-
-          <div className="time-block">
-
-            <span>
-              TIME REMAINING
-            </span>
-
-          <strong>
-          {formatTime(timeRemaining)}
-          </strong>
-
-            <small>
-              Simulated viability window
-            </small>
-
-          </div>
-
-        </section>
-
-
-        {/* ===================================================
+        {/* ====================================================
             CURRENT PLAN
         ==================================================== */}
 
         <section
           id="pathways"
-          className="section"
+          className="current-plan-card"
         >
 
           <div className="section-heading">
@@ -602,25 +900,79 @@ useEffect(() => {
 
             <span
               className={
-                result.status ===
-                "no_feasible_pathway"
-                  ? "status-badge danger"
-                  : "status-badge"
+                pathwayStatusClass
               }
             >
-              {result.status === "replanned"
-                ? "PATHWAY REASSESSED"
-                : "PATHWAY FEASIBLE"}
+              {pathwayStatusText}
             </span>
 
           </div>
 
+          {/* ==================================================
+              SIMULATED TIME
+              
+              ONLY TIME + LABEL.
+              No VIABLE / LIMITED / CRITICAL text.
+          ================================================== */}
 
-          <div className="pathway">
+          <div className="viability-card">
+
+            <div className="viability-icon">
+              ⏱
+            </div>
+
+            <div className="viability-time-group">
+
+              <strong className="viability-time">
+                {formatTime(
+                  timeRemaining
+                )}
+              </strong>
+
+              <strong className="viability-label">
+                SIMULATED TIME
+              </strong>
+
+            </div>
+
+          </div>
+
+          {/* ==================================================
+              DISRUPTION NOTICE
+          ================================================== */}
+
+          {activeScenarios.length > 0 && (
+            <div className="current-disruption-banner">
+
+              <span className="disruption-dot" />
+
+              <strong>
+                SIMULATED DISRUPTION DETECTED
+              </strong>
+
+              <span>
+                ORVIA is reassessing the
+                current pathway.
+              </span>
+
+            </div>
+          )}
+
+          {/* ==================================================
+              PATHWAY
+          ================================================== */}
+
+          <div className="pathway-box">
 
             {/* ORGAN */}
 
-            <div className="pathway-node">
+            <div
+              className={getPathwayNodeClass(
+                "organ",
+                result,
+                originalPlan
+              )}
+            >
 
               <div className="node-icon">
                 ♡
@@ -635,14 +987,29 @@ useEffect(() => {
                 {result.organ?.id}
               </span>
 
+              {getPathwayDisruptionLabel(
+                "organ",
+                result,
+                originalPlan
+              ) && (
+                <em className="node-danger-label">
+                  CHANGED
+                </em>
+              )}
+
             </div>
 
-            <div className="pathway-line" />
-
+            <div className="pathway-arrow" aria-hidden="true">→</div>
 
             {/* TRANSPORT */}
 
-            <div className="pathway-node">
+            <div
+              className={getPathwayNodeClass(
+                "transport",
+                result,
+                originalPlan
+              )}
+            >
 
               <div className="node-icon">
                 🚑
@@ -653,18 +1020,32 @@ useEffect(() => {
               </strong>
 
               <span>
-                {result.recommended_route ||
-                  "No route"}
+                {currentRoute}
               </span>
+
+              {getPathwayDisruptionLabel(
+                "transport",
+                result,
+                originalPlan
+              ) && (
+                <em className="node-danger-label">
+                  CHANGED
+                </em>
+              )}
 
             </div>
 
-            <div className="pathway-line" />
-
+            <div className="pathway-arrow" aria-hidden="true">→</div>
 
             {/* HOSPITAL */}
 
-            <div className="pathway-node">
+            <div
+              className={getPathwayNodeClass(
+                "hospital",
+                result,
+                originalPlan
+              )}
+            >
 
               <div className="node-icon">
                 🏥
@@ -675,18 +1056,32 @@ useEffect(() => {
               </strong>
 
               <span>
-                {result.destination ||
-                  "Unavailable"}
+                {currentDestination}
               </span>
+
+              {getPathwayDisruptionLabel(
+                "hospital",
+                result,
+                originalPlan
+              ) && (
+                <em className="node-danger-label">
+                  CHANGED
+                </em>
+              )}
 
             </div>
 
-            <div className="pathway-line" />
-
+            <div className="pathway-arrow" aria-hidden="true">→</div>
 
             {/* RECIPIENT */}
 
-            <div className="pathway-node">
+            <div
+              className={getPathwayNodeClass(
+                "recipient",
+                result,
+                originalPlan
+              )}
+            >
 
               <div className="node-icon">
                 ♙
@@ -698,8 +1093,19 @@ useEffect(() => {
 
               <span>
                 {result.recipient?.id ||
+                  originalPlan?.recipient?.id ||
                   "Unavailable"}
               </span>
+
+              {getPathwayDisruptionLabel(
+                "recipient",
+                result,
+                originalPlan
+              ) && (
+                <em className="node-danger-label">
+                  CHANGED
+                </em>
+              )}
 
             </div>
 
@@ -707,8 +1113,7 @@ useEffect(() => {
 
         </section>
 
-
-        {/* ===================================================
+        {/* ====================================================
             ORVIA ANALYSIS
         ==================================================== */}
 
@@ -730,17 +1135,12 @@ useEffect(() => {
             </div>
 
             {bottlenecks.length > 0 && (
-
               <span className="risk-label">
                 BOTTLENECK DETECTED
               </span>
-
             )}
 
           </div>
-
-
-          {/* BOTTLENECKS */}
 
           {bottlenecks.length > 0 && (
 
@@ -786,16 +1186,11 @@ useEffect(() => {
 
           )}
 
-
-          {/* SIMPLE EXPLANATION */}
-
           <div className="decision-explanation">
 
             <div className="decision-title">
 
-              <span>
-                ✦
-              </span>
+              <span>✦</span>
 
               <strong>
                 What ORVIA decided
@@ -808,18 +1203,19 @@ useEffect(() => {
                 result.message}
             </p>
 
-            <p>
-              {explanation.details}
-            </p>
+            {explanation.details && (
+              <p>
+                {explanation.details}
+              </p>
+            )}
 
-            <p>
-              {explanation.action}
-            </p>
+            {explanation.action && (
+              <p>
+                {explanation.action}
+              </p>
+            )}
 
           </div>
-
-
-          {/* HUMAN OVERSIGHT */}
 
           <div className="decision-notice">
 
@@ -842,9 +1238,6 @@ useEffect(() => {
 
           </div>
 
-
-          {/* METRICS */}
-
           <div className="decision-details">
 
             <div>
@@ -855,7 +1248,11 @@ useEffect(() => {
 
               <strong>
                 {result.travel_time ?? "—"}
-                <small> min</small>
+
+                <small>
+                  {" "}min
+                </small>
+
               </strong>
 
             </div>
@@ -880,7 +1277,11 @@ useEffect(() => {
 
               <strong>
                 {result.pathway_score ?? "—"}
-                <small>/100</small>
+
+                <small>
+                  /100
+                </small>
+
               </strong>
 
             </div>
@@ -889,8 +1290,7 @@ useEffect(() => {
 
         </section>
 
-
-        {/* ===================================================
+        {/* ====================================================
             PATHWAY OPTIONS
         ==================================================== */}
 
@@ -912,14 +1312,15 @@ useEffect(() => {
 
           </div>
 
-
           <div className="route-options">
 
             {alternatives.map(
               (alternative) => (
 
                 <div
-                  key={alternative.route}
+                  key={
+                    alternative.route
+                  }
                   className={
                     `route-option ${alternative.status}`
                   }
@@ -954,43 +1355,58 @@ useEffect(() => {
 
         </section>
 
-
-        {/* ===================================================
+        {/* ====================================================
             MAP
         ==================================================== */}
 
-      <section className="map-section">
+        <section className="map-section">
 
-  <div className="section-heading">
+          <div className="section-heading">
 
-    <div>
-      <p className="card-label">LIVE ROUTE</p>
-      <h2>Pathway Map</h2>
-    </div>
+            <div>
 
-    <button
-      className="google-link"
-      onClick={openGoogleMaps}
-    >
-      Google Maps ↗
-    </button>
+              <p className="card-label">
+                LIVE ROUTE
+              </p>
 
-  </div>
+              <h2>
+                Pathway Map
+              </h2>
 
-  <div className="map-card">
+            </div>
 
-    <MapView
-      route={result.recommended_route || "Route A"}
-      destination={result.destination || "Hospital A"}
-      travelTime={result.travel_time || 0}
-    />
+            <button
+              className="google-link"
+              onClick={
+                openGoogleMaps
+              }
+            >
+              Google Maps ↗
+            </button>
 
-  </div>
+          </div>
 
-</section>
+          <div className="map-card">
 
+            <MapView
+              route={
+                result.recommended_route ||
+                "Route A"
+              }
+              destination={
+                result.destination ||
+                "Hospital A"
+              }
+              travelTime={
+                result.travel_time || 0
+              }
+            />
 
-        {/* ===================================================
+          </div>
+
+        </section>
+
+        {/* ====================================================
             MONITORING
         ==================================================== */}
 
@@ -1008,7 +1424,6 @@ useEffect(() => {
             <h2>
               System Status
             </h2>
-
 
             <div className="status-list">
 
@@ -1029,7 +1444,6 @@ useEffect(() => {
 
               </div>
 
-
               <div className="status-row">
 
                 <span>
@@ -1047,7 +1461,6 @@ useEffect(() => {
 
               </div>
 
-
               <div className="status-row">
 
                 <span>
@@ -1064,7 +1477,6 @@ useEffect(() => {
                 </strong>
 
               </div>
-
 
               <div className="status-row">
 
@@ -1089,8 +1501,7 @@ useEffect(() => {
 
         </section>
 
-
-        {/* ===================================================
+        {/* ====================================================
             SCENARIO LAB
         ==================================================== */}
 
@@ -1112,9 +1523,10 @@ useEffect(() => {
               </h2>
 
               <p>
-                Introduce one or more simulated
-                disruptions and let ORVIA reassess
-                the pathway.
+                Introduce one or more
+                simulated disruptions and
+                let ORVIA reassess the
+                pathway.
               </p>
 
             </div>
@@ -1129,57 +1541,65 @@ useEffect(() => {
 
           </div>
 
-
-          {/* SCENARIO BUTTONS */}
-
           <div className="scenario-buttons">
 
             {Object.entries(
               scenarioLabels
             ).map(
-              ([scenario, label]) => (
+              ([scenario, label]) => {
 
-                <button
-                  key={scenario}
-                  className={
-                    activeScenarios.includes(
-                      scenario
-                    )
-                      ? "scenario-active"
-                      : ""
-                  }
-                  onClick={() =>
-                    handleScenario(
-                      scenario
-                    )
-                  }
-                  disabled={loading}
-                >
+                const isSelected =
+                  activeScenarios.includes(
+                    scenario
+                  );
 
-                  <span className="scenario-icon">
-                    {scenarioIcons[scenario]}
-                  </span>
+                return (
+                  <button
+                    key={scenario}
+                    className={
+                      isSelected
+                        ? "scenario-active"
+                        : ""
+                    }
+                    onClick={() =>
+                      handleScenario(
+                        scenario
+                      )
+                    }
+                    disabled={
+                      loading ||
+                      isTestingScenario
+                    }
+                    aria-pressed={
+                      isSelected
+                    }
+                  >
 
-                  <span>
-                    {label}
-                  </span>
+                    <span className="scenario-icon">
+                      {
+                        scenarioIcons[
+                          scenario
+                        ]
+                      }
+                    </span>
 
-                </button>
+                    <span>
+                      {label}
+                    </span>
 
-              )
+                  </button>
+                );
+              }
             )}
 
           </div>
-
-
-          {/* ACTIVE SCENARIOS */}
 
           {activeScenarios.length > 0 && (
 
             <div className="active-disruptions">
 
               <strong>
-                Active simulations
+                Selected simulations
               </strong>
 
               <div className="active-tags">
@@ -1190,11 +1610,17 @@ useEffect(() => {
                     <span
                       key={scenario}
                     >
-                      {scenarioIcons[scenario]}
-                      {" "}
+
+                      {
+                        scenarioIcons[
+                          scenario
+                        ]
+                      }{" "}
+
                       {formatScenarioName(
                         scenario
                       )}
+
                     </span>
 
                   )
@@ -1206,40 +1632,51 @@ useEffect(() => {
 
           )}
 
-
-          {/* LOADING */}
-
           {loading && (
 
             <div className="simulation-running">
 
               <span className="spinner" />
 
-              ORVIA is reassessing the pathway...
+              ORVIA is reassessing the
+              pathway...
 
             </div>
 
           )}
 
-
-          {/* RESET */}
+          <button
+            className="break-button"
+            onClick={
+              testSelectedScenario
+            }
+            disabled={
+              loading ||
+              isTestingScenario ||
+              activeScenarios.length === 0
+            }
+          >
+            {isTestingScenario
+              ? "Testing Scenario..."
+              : "Test Scenario →"}
+          </button>
 
           <button
             className="break-button"
             onClick={restorePlan}
-            disabled={loading}
+            disabled={
+              loading ||
+              isTestingScenario
+            }
           >
-
             {loading
               ? "Running ORVIA..."
               : "Restore the Plan →"}
-
           </button>
 
         </section>
 
-
-        {/* ===================================================
+        {/* ====================================================
             FINAL DECISION
         ==================================================== */}
 
@@ -1254,12 +1691,9 @@ useEffect(() => {
           </h2>
 
           <p className="final-summary">
-
             {explanation.summary ||
               result.message}
-
           </p>
-
 
           <div className="final-choice">
 
@@ -1276,16 +1710,17 @@ useEffect(() => {
 
               <p>
 
-                ORVIA selected this route because
-                it is the best feasible simulated
-                option for{" "}
+                ORVIA selected this route
+                because it is the best
+                feasible simulated option
+                for{" "}
 
                 <strong>
                   {result.destination}
                 </strong>
 
-                {" "}with a simulated travel time
-                of{" "}
+                {" "}with a simulated travel
+                time of{" "}
 
                 <strong>
                   {result.travel_time} minutes
@@ -1298,7 +1733,6 @@ useEffect(() => {
           </div>
 
         </section>
-
 
       </main>
 
