@@ -1,4 +1,4 @@
-/* ==========================================================
+==========================================================
    ORVIA
    Organ Recovery & Viability Intelligence Assistant
    ========================================================== */
@@ -49,7 +49,7 @@ button {
 
   background: #ffffff;
 
-  border-right: 2px solid #ACE1AF;
+  border-right:2px solid #ACE1AF;
 
   z-index: 1000;
 
@@ -3142,4 +3142,361 @@ button {
   .pathway-options-section {
     padding: 25px;
   }
+}
+
+
+/* ==========================================================
+   FINAL ORVIA PATHWAY + SCENARIO UI
+   ========================================================== */
+
+.current-plan-card .pathway-box {
+  width: 100%;
+  overflow: hidden;
+}
+
+.current-plan-card .pathway-node {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 8px;
+}
+
+.current-plan-card .pathway-node > strong,
+.current-plan-card .pathway-node > span {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Only the changed pathway label and value become red.
+   Icons and connecting arrows stay unchanged. */
+.current-plan-card .pathway-node-danger > strong,
+.current-plan-card .pathway-node-danger > span {
+  color: #ea2009 !important;
+  font-weight: 900;
+}
+
+.current-plan-card .pathway-node-danger .node-icon {
+  background: #D0F0C0;
+  border-color: #ACE1AF;
+  color: #004526;
+  box-shadow: none;
+  animation: none;
+}
+
+.current-plan-card .pathway-arrow {
+  color: #004526;
+  flex-shrink: 0;
+}
+
+/* The map is a complete navigable section. */
+.map-section {
+  scroll-margin-top: 40px;
+}
+
+/* Keep recipient content safely inside its own pathway cell. */
+.current-plan-card .pathway-node:last-child {
+  padding-right: 14px;
+  padding-left: 14px;
+}
+
+/* Scenario testing no longer needs the old selected-disruption banner. */
+.scenario-section .active-disruptions,
+.scenario-section .simulation-running {
+  display: none !important;
+}
+
+/* Clean, detailed but easy-to-read analysis. */
+.analysis-card .analysis-main-title {
+  margin: 0;
+  color: #004526;
+  font-size: clamp(40px, 5vw, 60px);
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -1.5px;
+}
+
+.analysis-readable-breakdown {
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+  padding: 26px;
+  background: #f8fff9;
+  border: 2px solid #ACE1AF;
+  border-radius: 18px;
+}
+
+.analysis-readable-breakdown > div {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ACE1AF;
+}
+
+.analysis-readable-breakdown > div:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.analysis-readable-breakdown > div > strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #004526;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.analysis-readable-breakdown > div > p {
+  margin: 0;
+  color: #111111;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+@media (max-width: 1050px) {
+  .current-plan-card .pathway-box {
+    grid-template-columns:
+      minmax(100px, 1fr)
+      auto
+      minmax(100px, 1fr)
+      auto
+      minmax(100px, 1fr)
+      auto
+      minmax(100px, 1fr);
+    gap: 10px;
+    padding: 24px 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .current-plan-card .pathway-box {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .current-plan-card .pathway-arrow {
+    transform: rotate(90deg);
+    min-height: 28px;
+  }
+
+  .current-plan-card .pathway-node:last-child {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+}
+
+/* ==========================================================
+   FINAL UI TUNING — SIDEBAR + PLAN ALIGNMENT
+   ========================================================== */
+
+/* Slightly wider sidebar without changing its visual style. */
+@media (min-width: 761px) {
+  .sidebar {
+    width: 215px;
+  }
+
+  .main-content {
+    margin-left: 215px;
+    width: calc(100% - 215px);
+  }
+}
+
+/* Restored/unchanged pathway items return to their normal weight. */
+.current-plan-card .pathway-node-healthy .node-content strong {
+  color: #004526 !important;
+  font-weight: 900 !important;
+}
+
+.current-plan-card .pathway-node-healthy .node-content span {
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+
+/* Keep the current-plan and inner pathway boxes structurally aligned. */
+.current-plan-card {
+  width: 100%;
+  overflow: hidden;
+}
+
+.current-plan-card .viability-card,
+.current-plan-card .pathway-box {
+  width: 100%;
+}
+
+.current-plan-card .viability-card {
+  max-width: 100%;
+}
+
+.current-plan-card .pathway-box {
+  min-height: 170px;
+}
+
+@media (max-width: 760px) {
+  .current-plan-card .pathway-box {
+    min-height: 0;
+  }
+}
+
+/* ==========================================================
+   FINAL USER REQUEST — SIDEBAR + MAP + PLAN CONTAINMENT
+   ========================================================== */
+
+/* Slightly wider sidebar, while keeping the original visual style. */
+@media (min-width: 761px) {
+  .sidebar {
+    width: 215px;
+  }
+
+  .main-content {
+    margin-left: 215px;
+    width: calc(100% - 215px);
+  }
+}
+
+/* Keep every major card safely inside the main content boundary. */
+.current-plan-card,
+.analysis-card,
+.pathway-options-section,
+.map-section,
+.monitor-section,
+.scenario-section,
+.panel,
+.map-card {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Current plan and inner pathway box must never push past the right border. */
+.current-plan-card {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.current-plan-card .viability-card {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.current-plan-card .pathway-box {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto
+    minmax(0, 1fr)
+    auto
+    minmax(0, 1fr)
+    auto
+    minmax(0, 1fr);
+  gap: 16px;
+  padding: 24px 20px;
+}
+
+.current-plan-card .pathway-node {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.current-plan-card .node-content,
+.current-plan-card .node-content strong,
+.current-plan-card .node-content span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.current-plan-card .pathway-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #004526;
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 900;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+/* Changed pathway elements are red only while the tested result differs
+   from the saved original plan. */
+.current-plan-card .pathway-node-danger .node-content strong,
+.current-plan-card .pathway-node-danger .node-content span,
+.current-plan-card .pathway-node-danger .changed-value {
+  color: #ea2009 !important;
+  font-weight: 900;
+}
+
+/* Restored pathway elements return completely to normal styling. */
+.current-plan-card .pathway-node-healthy .node-content strong {
+  color: #004526 !important;
+  font-weight: 900 !important;
+}
+
+.current-plan-card .pathway-node-healthy .node-content span {
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+
+.current-plan-card .pathway-node-danger .node-icon {
+  background: #D0F0C0;
+  border-color: #ACE1AF;
+  color: #004526;
+  box-shadow: none;
+  animation: none;
+}
+
+/* Map menu target. */
+.map-section {
+  width: 100%;
+  min-width: 0;
+  scroll-margin-top: 40px;
+}
+
+@media (max-width: 1050px) {
+  .current-plan-card .pathway-box {
+    grid-template-columns:
+      minmax(0, 1fr)
+      auto
+      minmax(0, 1fr)
+      auto
+      minmax(0, 1fr)
+      auto
+      minmax(0, 1fr);
+    gap: 10px;
+    padding: 22px 14px;
+  }
+
+  .current-plan-card .pathway-arrow {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .current-plan-card .pathway-box {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 22px 16px;
+  }
+
+  .current-plan-card .pathway-arrow {
+    transform: rotate(90deg);
+    min-height: 28px;
+  }
+}
+/* =========================================
+   REMOVE UNWANTED RIGHT PAGE BORDER
+   ========================================= */
+
+html,
+body,
+#root,
+.app,
+.main-content {
+  border-right: none !important;
+  border-left: none !important;
+  outline: none !important;
 }

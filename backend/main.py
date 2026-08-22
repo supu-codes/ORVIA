@@ -1101,7 +1101,6 @@ def build_explanation(
                 f"The simulated journey takes "
                 f"{selected['travel_time']} minutes. "
                 f"This is within the simulated "
-                f"{ORGAN['viability_minutes']}-minute "
                 "viability window."
             ),
 

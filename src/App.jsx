@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import MapView from "./MapView";
 import "./App.css";
@@ -94,118 +93,39 @@ function getPathwayNodeClass(
     : "pathway-node pathway-node-healthy";
 }
 
-// ============================================================
-// DISRUPTION LABEL
-// ============================================================
-
-function getPathwayDisruptionLabel(
+function getPathwayValueClass(
   node,
   result,
   originalPlan
 ) {
   if (!result || !originalPlan) {
-    return null;
+    return "pathway-value";
+  }
+
+  let changed = false;
+
+  if (node === "organ") {
+    changed = result.organ?.id !== originalPlan.organ?.id;
   }
 
   if (node === "transport") {
-    if (
-      result.recommended_route !==
-      originalPlan.recommended_route
-    ) {
-      return "CHANGED";
-    }
+    changed =
+      result.recommended_route !== originalPlan.recommended_route;
   }
 
   if (node === "hospital") {
-    if (
-      result.destination !==
-      originalPlan.destination
-    ) {
-      return "CHANGED";
-    }
-  }
-
-  if (node === "organ") {
-    if (
-      result.organ?.id !==
-      originalPlan.organ?.id
-    ) {
-      return "CHANGED";
-    }
+    changed =
+      result.destination !== originalPlan.destination;
   }
 
   if (node === "recipient") {
-    if (
-      result.recipient?.id !==
-      originalPlan.recipient?.id
-    ) {
-      return "CHANGED";
-    }
+    changed =
+      result.recipient?.id !== originalPlan.recipient?.id;
   }
 
-  return null;
-}
-
-function getSimpleScenarioExplanation(
-  scenarios,
-  result
-) {
-  const active = Array.isArray(scenarios)
-    ? scenarios
-    : [];
-
-  if (active.includes("hospital")) {
-    return {
-      happened:
-        "ORVIA found that the planned hospital is no longer available.",
-      did:
-        `It checked the available hospitals and selected ${result?.destination || "the best available hospital"} for the transplant pathway.`,
-      changed:
-        `The Hospital label and ${result?.destination || "new hospital"} are shown in red. The other pathway parts remain unchanged.`
-    };
-  }
-
-  if (active.includes("operating_room")) {
-    return {
-      happened:
-        "ORVIA found that the planned operating room is unavailable.",
-      did:
-        `It checked the available hospital options and selected ${result?.destination || "an alternative hospital"} with an available operating room.`,
-      changed:
-        `The Hospital label and ${result?.destination || "new hospital"} are shown in red. The other pathway parts remain unchanged.`
-    };
-  }
-
-  if (active.includes("transport")) {
-    return {
-      happened:
-        "ORVIA found a problem with the planned transport route.",
-      did:
-        `It compared the available routes and selected ${result?.recommended_route || "the best alternative route"} for the pathway.`,
-      changed:
-        `The Transport label and ${result?.recommended_route || "new route"} are shown in red. The other pathway parts remain unchanged.`
-    };
-  }
-
-  if (active.includes("delay")) {
-    return {
-      happened:
-        "ORVIA found that the planned pathway is affected by a major delay.",
-      did:
-        `It compared the available routes and selected ${result?.recommended_route || "the best available route"} under the new conditions.`,
-      changed:
-        `The Transport label and ${result?.recommended_route || "selected route"} are shown in red when the route changes. The other pathway parts remain unchanged.`
-    };
-  }
-
-  return {
-    happened:
-      "ORVIA found a change in the original transplant plan.",
-    did:
-      "It checked the available options and selected the best alternative for the transplant.",
-    changed:
-      "The red pathway item shows exactly what changed. The other parts of the pathway remain unchanged."
-  };
+  return changed
+    ? "pathway-value changed-value"
+    : "pathway-value";
 }
 
 // ============================================================
@@ -247,7 +167,7 @@ function App() {
 
   // ==========================================================
   // SIMULATED TIME
-  // IMPORTANT:
+  //
   // This timer is completely independent from scenarios.
   // Testing a scenario does NOT reset the timer.
   // ==========================================================
@@ -276,9 +196,6 @@ function App() {
 
   // ==========================================================
   // SAVE ORIGINAL PLAN
-  //
-  // This runs ONLY for the initial healthy plan.
-  // Once saved, it is never replaced when scenarios run.
   // ==========================================================
 
   useEffect(() => {
@@ -456,8 +373,8 @@ function App() {
   // ==========================================================
   // RESTORE ORIGINAL PLAN
   //
-  // This restores the pathway.
-  // The simulated timer is intentionally NOT reset.
+  // Restores pathway only.
+  // Simulated timer is NOT reset.
   // ==========================================================
 
   async function restorePlan() {
@@ -561,7 +478,9 @@ function App() {
   if (!result && loading) {
     return (
       <div className="loading-screen">
+
         <div className="loading-logo">
+
           <div className="loading-o">
             O
             <span>+</span>
@@ -570,12 +489,14 @@ function App() {
           <span className="loading-rvia">
             RVIA
           </span>
+
         </div>
 
         <p>
           Initializing optimization
           engine...
         </p>
+
       </div>
     );
   }
@@ -587,7 +508,9 @@ function App() {
   if (!result && error) {
     return (
       <div className="error-screen">
+
         <div className="error-card">
+
           <div className="error-logo">
             O<span>+</span>
             <small>RVIA</small>
@@ -606,7 +529,9 @@ function App() {
           >
             Retry connection
           </button>
+
         </div>
+
       </div>
     );
   }
@@ -628,12 +553,6 @@ function App() {
 
   const explanation =
     result.explanation || {};
-
-  const simpleExplanation =
-    getSimpleScenarioExplanation(
-      activeScenarios,
-      result
-    );
 
   const monitoring =
     result.monitoring || {};
@@ -695,6 +614,7 @@ function App() {
       >
 
         <div className="brand">
+
           <div className="brand-mark">
 
             <div className="brand-o">
@@ -707,6 +627,7 @@ function App() {
             </div>
 
           </div>
+
         </div>
 
         <div className="menu-control">
@@ -744,6 +665,7 @@ function App() {
           {[
             ["overview", "Overview"],
             ["pathways", "Pathways"],
+            ["map", "Map"],
             ["monitor", "Monitor"],
             ["scenarios", "Scenarios"],
           ].map(
@@ -821,7 +743,7 @@ function App() {
 
             <p className="hero-description">
               ORVIA continuously evaluates
-              simulated transplant pathways,
+              transplant pathways,
               detects disruptions, compares
               alternatives, and identifies
               the best available pathway when
@@ -898,68 +820,28 @@ function App() {
 
             </div>
 
-            <span
-              className={
-                pathwayStatusClass
-              }
-            >
-              {pathwayStatusText}
-            </span>
-
           </div>
 
           {/* ==================================================
               SIMULATED TIME
-              
-              ONLY TIME + LABEL.
-              No VIABLE / LIMITED / CRITICAL text.
+              First row = label
+              Second row = countdown
           ================================================== */}
 
           <div className="viability-card">
 
-            <div className="viability-icon">
-              ⏱
-            </div>
+            <strong className="viability-label">
+              SIMULATED TIME
+            </strong>
 
-            <div className="viability-time-group">
-
-              <strong className="viability-time">
-                {formatTime(
-                  timeRemaining
-                )}
-              </strong>
-
-              <strong className="viability-label">
-                SIMULATED TIME
-              </strong>
-
-            </div>
+            <strong className="viability-time">
+              {formatTime(timeRemaining)}
+            </strong>
 
           </div>
 
           {/* ==================================================
-              DISRUPTION NOTICE
-          ================================================== */}
-
-          {activeScenarios.length > 0 && (
-            <div className="current-disruption-banner">
-
-              <span className="disruption-dot" />
-
-              <strong>
-                SIMULATED DISRUPTION DETECTED
-              </strong>
-
-              <span>
-                ORVIA is reassessing the
-                current pathway.
-              </span>
-
-            </div>
-          )}
-
-          {/* ==================================================
-              PATHWAY
+              PATHWAY INNER BOX
           ================================================== */}
 
           <div className="pathway-box">
@@ -978,28 +860,30 @@ function App() {
                 ♡
               </div>
 
-              <strong>
-                Organ
-              </strong>
+              <div className="node-content">
 
-              <span>
-                {result.organ?.type} #
-                {result.organ?.id}
-              </span>
+                <strong>
+                  Organ
+                </strong>
 
-              {getPathwayDisruptionLabel(
-                "organ",
-                result,
-                originalPlan
-              ) && (
-                <em className="node-danger-label">
-                  CHANGED
-                </em>
-              )}
+                <span
+                  className={getPathwayValueClass(
+                    "organ",
+                    result,
+                    originalPlan
+                  )}
+                >
+                  {result.organ?.type} #
+                  {result.organ?.id}
+                </span>
+
+              </div>
 
             </div>
 
-            <div className="pathway-arrow" aria-hidden="true">→</div>
+            <div className="pathway-arrow" aria-hidden="true">
+              →
+            </div>
 
             {/* TRANSPORT */}
 
@@ -1015,27 +899,29 @@ function App() {
                 🚑
               </div>
 
-              <strong>
-                Transport
-              </strong>
+              <div className="node-content">
 
-              <span>
-                {currentRoute}
-              </span>
+                <strong>
+                  Transport
+                </strong>
 
-              {getPathwayDisruptionLabel(
-                "transport",
-                result,
-                originalPlan
-              ) && (
-                <em className="node-danger-label">
-                  CHANGED
-                </em>
-              )}
+                <span
+                  className={getPathwayValueClass(
+                    "transport",
+                    result,
+                    originalPlan
+                  )}
+                >
+                  {currentRoute}
+                </span>
+
+              </div>
 
             </div>
 
-            <div className="pathway-arrow" aria-hidden="true">→</div>
+            <div className="pathway-arrow" aria-hidden="true">
+              →
+            </div>
 
             {/* HOSPITAL */}
 
@@ -1051,27 +937,29 @@ function App() {
                 🏥
               </div>
 
-              <strong>
-                Hospital
-              </strong>
+              <div className="node-content">
 
-              <span>
-                {currentDestination}
-              </span>
+                <strong>
+                  Hospital
+                </strong>
 
-              {getPathwayDisruptionLabel(
-                "hospital",
-                result,
-                originalPlan
-              ) && (
-                <em className="node-danger-label">
-                  CHANGED
-                </em>
-              )}
+                <span
+                  className={getPathwayValueClass(
+                    "hospital",
+                    result,
+                    originalPlan
+                  )}
+                >
+                  {currentDestination}
+                </span>
+
+              </div>
 
             </div>
 
-            <div className="pathway-arrow" aria-hidden="true">→</div>
+            <div className="pathway-arrow" aria-hidden="true">
+              →
+            </div>
 
             {/* RECIPIENT */}
 
@@ -1087,25 +975,25 @@ function App() {
                 ♙
               </div>
 
-              <strong>
-                Recipient
-              </strong>
+              <div className="node-content">
 
-              <span>
-                {result.recipient?.id ||
-                  originalPlan?.recipient?.id ||
-                  "Unavailable"}
-              </span>
+                <strong>
+                  Recipient
+                </strong>
 
-              {getPathwayDisruptionLabel(
-                "recipient",
-                result,
-                originalPlan
-              ) && (
-                <em className="node-danger-label">
-                  CHANGED
-                </em>
-              )}
+                <span
+                  className={getPathwayValueClass(
+                    "recipient",
+                    result,
+                    originalPlan
+                  )}
+                >
+                  {result.recipient?.id ||
+                    originalPlan?.recipient?.id ||
+                    "Unavailable"}
+                </span>
+
+              </div>
 
             </div>
 
@@ -1120,26 +1008,9 @@ function App() {
         <section className="analysis-card">
 
           <div className="analysis-header">
-
-            <div>
-
-              <p className="card-label">
-                ORVIA ANALYSIS
-              </p>
-
-              <h2>
-                {explanation.title ||
-                  "Pathway analysis"}
-              </h2>
-
-            </div>
-
-            {bottlenecks.length > 0 && (
-              <span className="risk-label">
-                BOTTLENECK DETECTED
-              </span>
-            )}
-
+            <h2 className="analysis-main-title">
+              ORVIA ANALYSIS
+            </h2>
           </div>
 
           {bottlenecks.length > 0 && (
@@ -1187,20 +1058,16 @@ function App() {
           )}
 
           <div className="decision-explanation">
-
             <div className="decision-title">
-
-              <span>✦</span>
-
               <strong>
-                What ORVIA decided
+                Why ORVIA chose this pathway
               </strong>
-
             </div>
 
             <p>
               {explanation.summary ||
-                result.message}
+                result.message ||
+                "ORVIA compared the available options and selected the pathway that best fits the current conditions."}
             </p>
 
             {explanation.details && (
@@ -1215,6 +1082,22 @@ function App() {
               </p>
             )}
 
+            {activeScenarios.length > 0 && (
+              <div className="analysis-readable-breakdown">
+                <strong>In simple terms</strong>
+                <p>
+                  ORVIA first checks what changed in the 
+                  situation. It then compares the available pathway
+                  options and selects the option that can still be
+                  completed under the current conditions.
+                </p>
+                <p>
+                  The red pathway label and value show exactly which
+                  part of the original plan changed. The other pathway
+                  elements stay unchanged unless ORVIA needs to modify them.
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="decision-notice">
@@ -1359,7 +1242,10 @@ function App() {
             MAP
         ==================================================== */}
 
-        <section className="map-section">
+        <section
+          id="map"
+          className="map-section"
+        >
 
           <div className="section-heading">
 
@@ -1638,8 +1524,7 @@ function App() {
 
               <span className="spinner" />
 
-              ORVIA is reassessing the
-              pathway...
+              Analyzing the selected scenario...
 
             </div>
 
