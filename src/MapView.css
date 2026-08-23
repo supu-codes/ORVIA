@@ -1,0 +1,57 @@
+.map-container {
+  width: 100%;
+  height: 500px;
+  min-height: 500px;
+  border-radius: 18px;
+  overflow: hidden;
+  position: relative;
+  background: #e8eee9;
+}
+
+.map {
+  width: 100%;
+  height: 100%;
+  min-height: 500px;
+}
+
+/* Leaflet must have an explicit height */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  min-height: 500px;
+  font-family: Monaco, Consolas, monospace;
+  z-index: 1;
+}
+
+/* Zoom controls */
+.leaflet-control-zoom a {
+  font-size: 22px !important;
+  width: 40px !important;
+  height: 40px !important;
+  line-height: 40px !important;
+}
+
+/* Attribution */
+.leaflet-control-attribution {
+  font-size: 10px;
+}
+
+/* Route label */
+.map-route-label {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 1000;
+
+  background: white;
+  color: #004526;
+
+  padding: 10px 16px;
+  border-radius: 10px;
+
+  font-family: Monaco, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 700;
+
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
