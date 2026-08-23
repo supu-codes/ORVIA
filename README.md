@@ -166,12 +166,12 @@ The important part is that ORVIA does not simply display a predefined alternativ
                     │      ORVIA Optimization Engine  │
                     │                                 │
                     │  • Scenario Processing          │
-                    │  • Hospital Evaluation           │
-                    │  • Route Evaluation              │
-                    │  • Travel-Time Calculation       │
-                    │  • Viability Evaluation          │
-                    │  • Pathway Scoring               │
-                    │  • Decision Generation            │
+                    │  • Hospital Evaluation          │
+                    │  • Route Evaluation             │
+                    │  • Travel-Time Calculation      │
+                    │  • Viability Evaluation         │
+                    │  • Pathway Scoring              │
+                    │  • Decision Generation          │
                     └───────────────┬─────────────────┘
                                     │
                                     ▼
@@ -180,9 +180,9 @@ The important part is that ORVIA does not simply display a predefined alternativ
                        │                         │
                        │ • Organ                 │
                        │ • Recipients            │
-                       │ • Hospitals              │
-                       │ • Routes                 │
-                       │ • Scenarios              │
+                       │ • Hospitals             │
+                       │ • Routes                │
+                       │ • Scenarios             │
                        └─────────────────────────┘
                                     │
                                     ▼
@@ -199,11 +199,11 @@ The important part is that ORVIA does not simply display a predefined alternativ
                          ┌─────────────────────────┐
                          │        ORVIA UI         │
                          │                         │
-                         │ • Current Plan           │
-                         │ • Scenario Lab           │
-                         │ • Map                    │
-                         │ • Decision Explanation   │
-                         │ • System Status          │
+                         │ • Current Plan          │
+                         │ • Scenario Lab          │
+                         │ • Map                   │
+                         │ • Decision Explanation  │
+                         │ • System Status         │
                          └─────────────────────────┘
 ```
 
