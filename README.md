@@ -318,6 +318,9 @@ ORVIA/
 │
 ├── src/
 │   ├── components/
+│   │   ├── MapView.jsx
+│   │   └── MapView.css
+│   │
 │   ├── App.jsx
 │   ├── App.css
 │   └── ...
@@ -327,6 +330,7 @@ ORVIA/
 ├── package.json
 ├── package-lock.json
 ├── vite.config.js
+├── .gitignore
 └── README.md
 ```
 
