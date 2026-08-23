@@ -380,7 +380,7 @@ function App() {
   async function restorePlan() {
     setActiveScenarios([]);
 
-    setOriginalPlan(null);
+    setOriginalPlan((previousPlan) => previousPlan);
 
     await runSimulation([]);
 
