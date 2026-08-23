@@ -131,12 +131,12 @@ The important part is that ORVIA does not simply display a predefined alternativ
                     │      ORVIA Optimization Engine  │
                     │                                 │
                     │  • Scenario Processing          │
-                    │  • Hospital Evaluation           │
-                    │  • Route Evaluation              │
-                    │  • Travel-Time Calculation       │
-                    │  • Viability Evaluation          │
-                    │  • Pathway Scoring               │
-                    │  • Decision Generation            │
+                    │  • Hospital Evaluation          |
+                    │  • Route Evaluation             |
+                    │  • Travel-Time Calculation      |
+                    │  • Viability Evaluation         |
+                    │  • Pathway Scoring              |
+                    │  • Decision Generation          |
                     └───────────────┬─────────────────┘
                                     │
                                     ▼
