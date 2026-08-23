@@ -11,7 +11,7 @@ When a disruption occurs — such as transport failure, hospital unavailability,
 > **⚠️ ORVIA is a simulated decision-support system for demonstration and research purposes. It is not intended for real-world medical or clinical decision-making.**
 
 ---
-💻 Running ORVIA on Another Laptop
+##💻 Running ORVIA on Another Laptop
 1. Install Prerequisites
 
 Install Node.js and Python.
