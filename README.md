@@ -11,63 +11,41 @@ When a disruption occurs — such as transport failure, hospital unavailability,
 > **⚠️ ORVIA is a simulated decision-support system for demonstration and research purposes. It is not intended for real-world medical or clinical decision-making.**
 
 ---
-💻 Running ORVIA on Another Laptop
-1. Install Prerequisites
 
-Install Node.js and Python.
+# 🚀 **Quick Start**
 
-Verify:
+Clone the repository and install the frontend dependencies:
 
-node --version
-npm --version
-python --version
-2. Clone the Repository
+```bash
 git clone https://github.com/supu-codes/ORVIA.git
 cd ORVIA
-
-Note: git clone creates the ORVIA folder automatically.
-cd ORVIA enters that folder so you can run the project commands.
-
-3. Install Frontend Dependencies
-
-From the ORVIA directory:
-
 npm install
-4. Start the Backend
+```
 
-Open a second terminal.
+Then use **two terminals** from the main `ORVIA` directory.
 
-cd ORVIA
+### **Terminal 1 — Backend**
+
+```bash
+pip install -r requirements.txt
 uvicorn backend.main:app --reload
+```
 
-The backend runs at:
+### **Terminal 2 — Frontend**
 
-http://127.0.0.1:8000
-
-Already inside the ORVIA directory?
-You can directly run:
-
-uvicorn backend.main:app --reload
-5. Start the Frontend
-
-In the first terminal, from the ORVIA directory:
-
+```bash
 npm run dev
+```
 
-Open the URL provided by Vite, usually:
+Open the local URL shown by Vite, usually:
 
+```text
 http://localhost:5173
-⚡ Quick Start
-Terminal 1 — Frontend
-git clone https://github.com/supu-codes/ORVIA.git
-cd ORVIA
-npm install
-npm run dev
-Terminal 2 — Backend
-cd ORVIA
-uvicorn backend.main:app --reload
+```
 
-That's it — ORVIA requires two terminals: one for the React frontend and one for the FastAPI backend.
+The FastAPI backend normally runs at `http://127.0.0.1:8000`.
+
+---
 
 ## 🚀 **What ORVIA Does**
 
@@ -188,12 +166,12 @@ The important part is that ORVIA does not simply display a predefined alternativ
                     │      ORVIA Optimization Engine  │
                     │                                 │
                     │  • Scenario Processing          │
-                    │  • Hospital Evaluation          |
-                    │  • Route Evaluation             |
-                    │  • Travel-Time Calculation      |
-                    │  • Viability Evaluation         |
-                    │  • Pathway Scoring              |
-                    │  • Decision Generation          |
+                    │  • Hospital Evaluation           │
+                    │  • Route Evaluation              │
+                    │  • Travel-Time Calculation       │
+                    │  • Viability Evaluation          │
+                    │  • Pathway Scoring               │
+                    │  • Decision Generation            │
                     └───────────────┬─────────────────┘
                                     │
                                     ▼
@@ -202,8 +180,9 @@ The important part is that ORVIA does not simply display a predefined alternativ
                        │                         │
                        │ • Organ                 │
                        │ • Recipients            │
-                       │ • Hospitals             │
-                       │ • Routes                |                                                                                                                                        │ • Scenarios             |
+                       │ • Hospitals              │
+                       │ • Routes                 │
+                       │ • Scenarios              │
                        └─────────────────────────┘
                                     │
                                     ▼
@@ -220,11 +199,11 @@ The important part is that ORVIA does not simply display a predefined alternativ
                          ┌─────────────────────────┐
                          │        ORVIA UI         │
                          │                         │
-                         │ • Current Plan          │
-                         │ • Scenario Lab          │
-                         │ • Map                   │
-                         │ • Decision Explanation  │
-                         │ • System Status         │
+                         │ • Current Plan           │
+                         │ • Scenario Lab           │
+                         │ • Map                    │
+                         │ • Decision Explanation   │
+                         │ • System Status          │
                          └─────────────────────────┘
 ```
 
@@ -393,6 +372,41 @@ ORVIA/
 
 > The exact file structure may change as the project evolves.
 
+---
+
+# 💻 **Running ORVIA on Another Laptop**
+
+Install **Node.js**, **Python**, and **Git** first.
+
+```bash
+git clone https://github.com/supu-codes/ORVIA.git
+cd ORVIA
+npm install
+```
+
+Then use **two terminals**.
+
+### **Terminal 1 — Backend**
+
+```bash
+cd ORVIA
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload
+```
+
+### **Terminal 2 — Frontend**
+
+```bash
+cd ORVIA
+npm run dev
+```
+
+Open the local URL shown by Vite, usually `http://localhost:5173`.
+
+> `git clone` creates the `ORVIA` folder automatically. If you are already inside the `ORVIA` directory, you do not need to run `cd ORVIA` again.
+
+---
 
 # 🔗 **Application Flow**
 
@@ -517,8 +531,7 @@ npm run dev
 To modify the backend:
 
 ```bash
-cd backend
-uvicorn main:app --reload
+uvicorn backend.main:app --reload
 ```
 
 The `--reload` option automatically restarts the FastAPI server when backend files change.
@@ -545,9 +558,8 @@ npm run dev
 
 ```bash
 cd ORVIA
-cd backend
 pip install -r requirements.txt
-uvicorn main:app --reload
+uvicorn backend.main:app --reload
 ```
 
 ---
