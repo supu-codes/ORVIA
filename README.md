@@ -11,6 +11,63 @@ When a disruption occurs — such as transport failure, hospital unavailability,
 > **⚠️ ORVIA is a simulated decision-support system for demonstration and research purposes. It is not intended for real-world medical or clinical decision-making.**
 
 ---
+💻 Running ORVIA on Another Laptop
+1. Install Prerequisites
+
+Install Node.js and Python.
+
+Verify:
+
+node --version
+npm --version
+python --version
+2. Clone the Repository
+git clone https://github.com/supu-codes/ORVIA.git
+cd ORVIA
+
+Note: git clone creates the ORVIA folder automatically.
+cd ORVIA enters that folder so you can run the project commands.
+
+3. Install Frontend Dependencies
+
+From the ORVIA directory:
+
+npm install
+4. Start the Backend
+
+Open a second terminal.
+
+cd ORVIA
+uvicorn backend.main:app --reload
+
+The backend runs at:
+
+http://127.0.0.1:8000
+
+Already inside the ORVIA directory?
+You can directly run:
+
+uvicorn backend.main:app --reload
+5. Start the Frontend
+
+In the first terminal, from the ORVIA directory:
+
+npm run dev
+
+Open the URL provided by Vite, usually:
+
+http://localhost:5173
+⚡ Quick Start
+Terminal 1 — Frontend
+git clone https://github.com/supu-codes/ORVIA.git
+cd ORVIA
+npm install
+npm run dev
+Terminal 2 — Backend
+cd ORVIA
+uvicorn backend.main:app --reload
+
+That's it — ORVIA requires two terminals: one for the React frontend and one for the FastAPI backend.
 
 ## 🚀 **What ORVIA Does**
 
@@ -336,218 +393,6 @@ ORVIA/
 
 > The exact file structure may change as the project evolves.
 
----
-
-# 💻 **Running ORVIA on Another Laptop**
-
-## 1. Install the prerequisites
-
-Before running ORVIA, install:
-
-### Node.js
-
-Install Node.js from the official website:
-
-[Node.js](https://nodejs.org/?utm_source=chatgpt.com)
-
-Verify:
-
-```bash
-node --version
-npm --version
-```
-
-### Python
-
-Install Python from:
-
-[Python](https://www.python.org/?utm_source=chatgpt.com)
-
-Verify:
-
-```bash
-python --version
-```
-
----
-
-# 📥 **2. Clone the Repository**
-
-Open a terminal and run:
-
-```bash
-git clone https://github.com/supu-codes/ORVIA.git
-```
-
-Then enter the project:
-
-```bash
-cd ORVIA
-```
-
----
-
-# 🎨 **3. Install Frontend Dependencies**
-
-From the main ORVIA directory:
-
-```bash
-npm install
-```
-
-This installs all frontend dependencies listed in `package.json`.
-
----
-
-# ⚙️ **4. Set Up the Backend**
-
-Open a **new terminal**.
-
-First enter the ORVIA project:
-
-```bash
-cd ORVIA
-```
-
-### **Important: Enter the backend directory**
-
-The backend commands must be executed from the `backend` directory:
-
-```bash
-cd backend
-```
-
-Install the Python dependencies.
-
-If the project contains a `requirements.txt` file:
-
-```bash
-pip install -r requirements.txt
-```
-
-If `pip` is not recognized, use:
-
-```bash
-python -m pip install -r requirements.txt
-```
-
----
-
-# ▶️ **5. Start the Backend**
-
-Make sure you are inside:
-
-```text
-ORVIA/backend
-```
-
-Then run:
-
-```bash
-uvicorn main:app --reload
-```
-
-The backend will normally be available at:
-
-```text
-http://127.0.0.1:8000
-```
-
-FastAPI documentation can be opened at:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-### Important
-
-Do **not** run the Uvicorn command from the main ORVIA directory if `main.py` is inside `backend`.
-
-Use:
-
-```bash
-cd backend
-uvicorn main:app --reload
-```
-
----
-
-# 🖥️ **6. Start the Frontend**
-
-Open another terminal.
-
-Go to the main ORVIA directory:
-
-```bash
-cd ORVIA
-```
-
-Then run:
-
-```bash
-npm run dev
-```
-
-Vite will provide a local address, usually:
-
-```text
-http://localhost:5173
-```
-
-Open that address in your browser.
-
----
-
-# 🔌 **Running Both Parts**
-
-You need **two terminals**.
-
-### **Terminal 1 — Backend**
-
-```bash
-cd ORVIA
-cd backend
-uvicorn main:app --reload
-```
-
-### **Terminal 2 — Frontend**
-
-```bash
-cd ORVIA
-npm run dev
-```
-
-Then open the frontend URL shown by Vite.
-
----
-
-# 🧭 **Quick Setup**
-
-For someone setting up ORVIA for the first time:
-
-```bash
-git clone https://github.com/supu-codes/ORVIA.git
-cd ORVIA
-npm install
-```
-
-Then open another terminal:
-
-```bash
-cd ORVIA
-cd backend
-pip install -r requirements.txt
-uvicorn main:app --reload
-```
-
-And in the first terminal:
-
-```bash
-cd ORVIA
-npm run dev
-```
-
----
 
 # 🔗 **Application Flow**
 
